@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Squatch Out! — Whimsical 3D Sasquatch Runner &amp; Forest Maze</title>
+    <meta
+      name="description"
+      content="Run as Henry the Sasquatch through a whimsical 3D Dr. Seuss forest maze! Collect berries, rescue baby animals, hide behind trees, and chase down hunters to steal their cameras."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <!-- ==================== SCREEN 1: TITLE SPLASH ==================== -->
+    <section id="screen-title" class="screen active">
+      <div class="title-backdrop">
+        <img src="./assets/gameplay_art.jpg" alt="Squatch Out Whimsical 3D Forest" class="title-bg-img" />
+        <div class="title-vignette"></div>
+      </div>
+
+      <main class="title-content">
+        <div class="title-crest">
+          <div class="title-emblem">🐾 PACIFIC NORTHWEST STORYBOOK ADVENTURE</div>
+          <h1>SQUATCH OUT!</h1>
+          <p class="title-tagline">
+            Endless Runner × Pac-Man Maze starring <strong>Henry the Sasquatch</strong>.<br />
+            Forage berries, reunite lost baby animals, hide behind curvy trees — and if a hunter snaps your photo,
+            <strong>chase them down and steal their camera before they reach their jeep!</strong>
+          </p>
+
+          <div class="title-actions">
+            <button id="btn-title-play" class="btn btn-primary btn-lg">🗺️ Open Adventure Map</button>
+            <button id="btn-title-quick" class="btn btn-accent btn-lg">▶ Quick Run (Stage 1)</button>
+          </div>
+          <div class="title-sub-actions">
+            <button id="btn-title-howto" class="btn btn-wood">🎮 Controls &amp; Rules</button>
+            <button id="btn-title-gallery" class="btn btn-wood">🎨 Concept Art Gallery</button>
+          </div>
+        </div>
+      </main>
+    </section>
+
+    <!-- ==================== SCREEN 2: ANGRY BIRDS WORLD MAP ==================== -->
+    <section id="screen-map" class="screen"></section>
+
+    <!-- ==================== SCREEN 3: 3D GAMEPLAY & HUD ==================== -->
+    <section id="screen-game" class="screen">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- Camera Flash & Polaroid Popup when Hunter snaps photo! -->
+      <div id="camera-flash" class="camera-flash"></div>
+      <div id="polaroid-popup" class="polaroid-popup">
+        <div class="polaroid-frame">
+          <img src="./assets/chase_art.jpg" alt="Hunter got proof!" />
+          <div class="polaroid-caption">📸 "I GOT BIGFOOT!!" — STEAL THE CAMERA!</div>
+        </div>
+      </div>
+
+      <!-- Camera Focus Viewfinder Reticle -->
+      <div id="camera-viewfinder" class="camera-viewfinder">
+        <div class="vf-corner tl"></div>
+        <div class="vf-corner tr"></div>
+        <div class="vf-corner bl"></div>
+        <div class="vf-corner br"></div>
+        <div class="vf-meter-wrap">
+          <span class="vf-label">📸 HUNTER FOCUSING! HIDE [F] OR TURN AWAY!</span>
+          <div class="vf-bar"><div id="viewfinder-fill" class="vf-fill"></div></div>
+        </div>
+      </div>
+
+      <!-- Top-Left Objectives Card -->
+      <div class="hud-top-left">
+        <div id="hud-level-name" class="hud-stage-title">Stage 1: Whispering Tuft Trail</div>
+        <div class="hud-metrics">
+          <div class="metric" title="Collect all Snazzle-Berries & Honey-Cones">
+            <span>🫐</span><strong id="hud-berries">0 / 0</strong>
+          </div>
+          <div class="metric" title="Reunite all lost baby animals with their parents">
+            <span>🐾</span><strong id="hud-babies">0 / 0</strong>
+          </div>
+          <div class="metric" title="Score">
+            <span>⭐</span><strong id="hud-score">0</strong>
+          </div>
+          <div class="metric" title="Elapsed Time">
+            <span>⏱</span><strong id="hud-time">0:00</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- TOP-CENTER SEMI-TRANSPARENT PAC-MAN MAZE MINIMAP -->
+      <div class="hud-top-center">
+        <div id="minimap-box" class="minimap-box" style="opacity: 0.78">
+          <canvas id="minimap-canvas" width="212" height="170"></canvas>
+          <div class="minimap-legend">
+            <span><i class="dot dot-henry"></i>Henry</span>
+            <span><i class="dot dot-prints"></i>Prints</span>
+            <span><i class="dot dot-berry"></i>Food</span>
+            <span><i class="dot dot-baby"></i>Baby</span>
+            <span><i class="dot dot-nest"></i>Nest</span>
+            <span><i class="dot dot-hunter"></i>Hunter</span>
+            <span><i class="dot dot-car"></i>Jeep</span>
+          </div>
+        </div>
+
+        <!-- Footprint Tracking Warning Banner -->
+        <div id="track-banner" class="track-banner">👣 HUNTER TRACKING YOUR FOOTPRINTS! Jump [Space] or Hide [F] to break trail!</div>
+
+        <!-- Urgent Chase Progress Bar beneath minimap! -->
+        <div id="chase-banner" class="chase-banner">
+          <div class="chase-title">🚨 PHOTO SNAPPED! STEAL THE CAMERA BEFORE THE JEEP!</div>
+          <div class="chase-track">
+            <span class="chase-ico">📸🏃</span>
+            <div class="chase-bar-bg">
+              <div id="chase-bar-fill" class="chase-bar-fill"></div>
+            </div>
+            <span class="chase-ico">🚙</span>
+          </div>
+          <div id="chase-dist-label" class="chase-dist">Hunter 12m away — Hold [W]+[SHIFT] to Sprint!</div>
+        </div>
+      </div>
+
+      <!-- Top-Right Quick Actions -->
+      <div class="hud-top-right">
+        <button id="btn-hud-mute" class="icon-btn" title="Toggle Sound">🔊</button>
+        <button id="btn-hud-opacity" class="icon-btn" title="Cycle Minimap Opacity">🗺️</button>
+        <button id="btn-hud-pause" class="icon-btn" title="Pause [Esc]">⏸️</button>
+      </div>
+
+      <!-- Toast Notifications -->
+      <div id="hud-toast" class="hud-toast"></div>
+
+      <!-- Bottom-Center Stamina Bar & Runner/Maze Controls Strip -->
+      <div class="hud-bottom">
+        <div id="hud-prompts" class="hud-prompts"></div>
+
+        <div class="stamina-shell">
+          <div class="stamina-track">
+            <div id="hud-stamina-fill" class="stamina-fill" style="width: 100%"></div>
+          </div>
+          <div id="hud-stamina-label" class="stamina-label">⚡ STAMINA 100% — Hold [W] to Run, [W+SHIFT] to Sprint</div>
+        </div>
+
+        <div class="controls-bar">
+          <button class="keycap" data-action="fwd-toggle"><kbd>W/↑</kbd> Move Fwd</button>
+          <button class="keycap" data-action="lane-left"><kbd>A</kbd> Left</button>
+          <button class="keycap" data-action="lane-right"><kbd>D</kbd> Right</button>
+          <button class="keycap" data-action="jump"><kbd>Space</kbd> Jump</button>
+          <button class="keycap" data-action="slide"><kbd>S</kbd> Slide</button>
+          <button class="keycap" data-action="turn-left"><kbd>Q</kbd> Turn L</button>
+          <button class="keycap" data-action="turn-right"><kbd>E</kbd> Turn R</button>
+          <button class="keycap" data-action="turn-around"><kbd>X</kbd> 180°</button>
+          <button class="keycap" data-action="hide"><kbd>F</kbd> Hide Tree</button>
+          <button class="keycap" data-action="sprint-toggle"><kbd>Shift</kbd> Sprint</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MODALS ==================== -->
+
+    <!-- PAUSE MODAL -->
+    <div id="modal-pause" class="modal-backdrop">
+      <div class="modal-card">
+        <h2>⏸️ Trail Paused</h2>
+        <div class="controls-grid-mini">
+          <div><kbd>W</kbd> / <kbd>↑</kbd> (Hold) — Bound Forward (No Auto-Run!)</div>
+          <div><kbd>Shift</kbd> + <kbd>W</kbd> — Bigfoot Sprint (Uses Stamina)</div>
+          <div><kbd>A</kbd> / <kbd>D</kbd> or <kbd>←</kbd><kbd>→</kbd> — Switch Lanes</div>
+          <div><kbd>Space</kbd> — Jump over Logs, Mud &amp; Break Footprint Trail!</div>
+          <div><kbd>S</kbd> / <kbd>↓</kbd> — Slide under Vine Arches</div>
+          <div><kbd>Q</kbd> / <kbd>E</kbd> — Turn Left / Right at Intersections</div>
+          <div><kbd>X</kbd> / <kbd>Tab</kbd> — Instant 180° Turn Around</div>
+          <div><kbd>F</kbd> / <kbd>C</kbd> — Hide Behind Green Tree</div>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-pause-resume" class="btn btn-primary">▶ Resume Run</button>
+          <button id="btn-pause-restart" class="btn btn-accent">↻ Restart Stage</button>
+          <button id="btn-pause-map" class="btn btn-wood">🗺️ World Map</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- VICTORY MODAL -->
+    <div id="modal-victory" class="modal-backdrop">
+      <div class="modal-card modal-victory">
+        <div class="modal-badge">🌲 FOREST SAVED!</div>
+        <h2 id="victory-title">Stage Complete!</h2>
+        <div id="victory-stars" class="victory-stars"></div>
+        <div id="victory-stats" class="result-stats"></div>
+        <div class="modal-actions">
+          <button id="btn-victory-next" class="btn btn-primary">Next Biome →</button>
+          <button id="btn-victory-replay" class="btn btn-accent">↻ Replay</button>
+          <button id="btn-victory-map" class="btn btn-wood">🗺️ World Map</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- GAME OVER ("FRONT PAGE NEWS!") MODAL -->
+    <div id="modal-gameover" class="modal-backdrop">
+      <div class="modal-card modal-gameover">
+        <div class="newspaper-header">THE PACIFIC NORTHWEST GAZETTE — EXTRA! EXTRA!</div>
+        <h2>📸 SQUATCH EXPOSED!</h2>
+        <p class="gameover-sub">
+          The hunter reached their getaway jeep with crisp photographic proof of Henry! Next time, hold
+          <strong>[SHIFT]</strong> and cut through the maze loops to tackle them and steal their camera!
+        </p>
+        <div id="gameover-stats" class="result-stats"></div>
+        <div class="modal-actions">
+          <button id="btn-gameover-retry" class="btn btn-primary">↻ Try Again!</button>
+          <button id="btn-gameover-map" class="btn btn-wood">🗺️ World Map</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- HOW TO PLAY MODAL -->
+    <div id="modal-howto" class="modal-backdrop">
+      <div class="modal-card modal-wide">
+        <h2>🎮 How to Play Squatch Out!</h2>
+        <div class="howto-cols">
+          <div class="howto-box">
+            <h3>1. Forage &amp; Rescue</h3>
+            <p>
+              Collect <strong>every glowing Snazzle-Berry &amp; Golden Honey-Cone</strong> across the maze (tracked live
+              on your translucent top minimap) and scoop up lost <strong>Baby Forest Animals</strong> to carry them safely
+              back to their glowing green <strong>Parent Nests</strong>!
+            </p>
+          </div>
+          <div class="howto-box">
+            <h3>2. Stealth &amp; Stamina</h3>
+            <p>
+              Stay out of hunters' yellow camera vision cones! Press <kbd>F</kbd> next to any glowing green
+              <strong>Hiding Tree</strong> to duck behind the trunk, vanish from patrolling hunters, and recharge your
+              Stamina super fast!
+            </p>
+          </div>
+          <div class="howto-box">
+            <h3>3. Steal the Camera!</h3>
+            <p>
+              If a hunter snaps your photo, they bolt for their parked <strong>Escape Jeep</strong>! Use
+              <kbd>Shift</kbd> sprint, <kbd>X</kbd> 180° turns, and maze shortcuts to chase them down and tackle them to
+              <strong>steal their camera</strong> before they drive away!
+            </p>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-primary" data-close-modal>Got It — Let's Run!</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONCEPT ART GALLERY MODAL -->
+    <div id="modal-gallery" class="modal-backdrop">
+      <div class="modal-card modal-gallery">
+        <h2>🎨 Squatch Out — Concept Art Bible</h2>
+        <p class="gallery-sub">
+          Inspired by your Google Drive Henry the Sasquatch frames &amp; Ryan "Henry" Ward's iconic Pacific Northwest murals in a whimsical 3D Dr. Seuss world.
+        </p>
+        <div class="gallery-grid">
+          <figure>
+            <img src="./assets/henry_sheet.jpg" alt="Henry Character Sheet" />
+            <figcaption>Henry the Sasquatch — 3D Character Turnaround &amp; Poses</figcaption>
+          </figure>
+          <figure>
+            <img src="./assets/gameplay_art.jpg" alt="Whimsical Forest Gameplay" />
+            <figcaption>3-Lane Whimsical Dr. Seuss Forest Maze Gameplay</figcaption>
+          </figure>
+          <figure>
+            <img src="./assets/chase_art.jpg" alt="Hunter Camera Chase Key Art" />
+            <figcaption>Signature Chase: Steal the Camera Before the Jeep!</figcaption>
+          </figure>
+          <figure>
+            <img src="./assets/world_map_bg.jpg" alt="Angry Birds World Map" />
+            <figcaption>Angry Birds-Style 6-Biome Progressive World Map</figcaption>
+          </figure>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-primary" data-close-modal>Close Gallery</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
