@@ -4,6 +4,9 @@ import { AudioManager } from './game/AudioManager.js';
 import { MinimapRenderer } from './game/MinimapRenderer.js';
 import { GameEngine } from './game/GameEngine.js';
 import { LevelMapUI } from './ui/LevelMapUI.js';
+import { preloadHenryGLB } from './game/WorldBuilder.js';
+
+preloadHenryGLB();
 
 const screens = {
   title: document.getElementById('screen-title'),

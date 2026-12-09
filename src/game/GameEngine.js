@@ -77,6 +77,11 @@ export class GameEngine {
     this.level = level;
     this.parsed = parseLevelGrid(level);
 
+    if (this.henryRig && this.henryRig.mixer) {
+      this.henryRig.mixer.stopAllAction();
+      this.henryRig.mixer = null;
+    }
+
     while (this.scene.children.length > 0) {
       this.scene.remove(this.scene.children[0]);
     }

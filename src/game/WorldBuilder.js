@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { TILE_SIZE, LANE_OFFSET } from '../data/levels.js';
 
 // Create a crisp 4-band storybook toon gradient texture
@@ -179,14 +181,43 @@ function createTrailTexture(trailHex, borderHex) {
 }
 
 // =====================================================================
-// HENRY THE SASQUATCH — Faithfully styled after Google Drive reference art
-// Rusty burnt-orange spiky shaggy fur, gangly long arms & legs, big sweeping
-// feet, big bulging cartoon white eyes, wide friendly peach-tan snout!
+// HENRY THE SASQUATCH — Meshy AI Animated Rigged Sasquatch GLB + Instant Fallback
 // =====================================================================
+let cachedHenryGLTF = null;
+let henryGLBPromise = null;
+
+export function preloadHenryGLB(url = './assets/models/henry_sasquatch.glb') {
+  if (cachedHenryGLTF) return Promise.resolve(cachedHenryGLTF);
+  if (!henryGLBPromise) {
+    const loader = new GLTFLoader();
+    henryGLBPromise = new Promise((resolve, reject) => {
+      loader.load(
+        url,
+        (gltf) => {
+          cachedHenryGLTF = gltf;
+          resolve(gltf);
+        },
+        undefined,
+        (err) => {
+          henryGLBPromise = null;
+          reject(err);
+        }
+      );
+    });
+  }
+  return henryGLBPromise;
+}
+
 export function createHenryModel() {
   const root = new THREE.Group();
   const bodyPivot = new THREE.Group();
   root.add(bodyPivot);
+
+  const fallbackGroup = new THREE.Group();
+  bodyPivot.add(fallbackGroup);
+
+  const glbHolder = new THREE.Group();
+  bodyPivot.add(glbHolder);
 
   const furOrange = toonMat('#d9782d');
   const furDark = toonMat('#a64d17');
@@ -198,7 +229,7 @@ export function createHenryModel() {
   // Torso (slightly hunched forward, shaggy pear shape)
   const torso = new THREE.Group();
   torso.position.set(0, 2.35, 0);
-  bodyPivot.add(torso);
+  fallbackGroup.add(torso);
 
   const torsoCore = new THREE.Mesh(new THREE.CapsuleGeometry(0.62, 1.05, 8, 12), furOrange);
   torsoCore.castShadow = true;
@@ -378,12 +409,12 @@ export function createHenryModel() {
 
   const legL = buildLeg(-1);
   const legR = buildLeg(1);
-  bodyPivot.add(legL, legR);
+  fallbackGroup.add(legL, legR);
 
   // Anchor on Henry's shoulder/back for riding baby animals!
   const carryAnchor = new THREE.Group();
-  carryAnchor.position.set(0, 0.88, -0.58);
-  torso.add(carryAnchor);
+  carryAnchor.position.set(0, 2.95, -0.75);
+  bodyPivot.add(carryAnchor);
 
   // Drop shadow disc under Henry
   const shadowDisc = new THREE.Mesh(
@@ -394,9 +425,11 @@ export function createHenryModel() {
   shadowDisc.position.y = 0.06;
   root.add(shadowDisc);
 
-  return {
+  const rig = {
     root,
     bodyPivot,
+    fallbackGroup,
+    glbHolder,
     torso,
     head,
     armL,
@@ -405,7 +438,87 @@ export function createHenryModel() {
     legR,
     carryAnchor,
     shadowDisc,
+    isGLB: false,
+    mixer: null,
+    actions: {},
+    activeAction: null,
   };
+
+  function attachGLB(gltf) {
+    if (!gltf || !gltf.scene) return;
+    const model = SkeletonUtils.clone(gltf.scene);
+    model.scale.setScalar(2.55);
+    model.traverse((obj) => {
+      if (obj.isMesh) {
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+        obj.frustumCulled = false;
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const m of mats) {
+          if (!m) continue;
+          if (typeof m.metalness === 'number') m.metalness = Math.min(m.metalness, 0.15);
+          if (typeof m.roughness === 'number') m.roughness = Math.max(m.roughness, 0.68);
+          if (typeof m.envMapIntensity === 'number') m.envMapIntensity = 0.6;
+          m.needsUpdate = true;
+        }
+      }
+    });
+
+    glbHolder.add(model);
+    fallbackGroup.visible = false;
+
+    const mixer = new THREE.AnimationMixer(model);
+    const clips = gltf.animations || [];
+    const walkClip =
+      THREE.AnimationClip.findByName(clips, 'Walking') ||
+      clips.find((c) => /walk/i.test(c.name)) ||
+      clips[1] ||
+      clips[0];
+    const runClip =
+      THREE.AnimationClip.findByName(clips, 'Running') ||
+      clips.find((c) => /run/i.test(c.name)) ||
+      clips[0];
+
+    const actions = {};
+    if (walkClip) {
+      actions.walking = mixer.clipAction(walkClip);
+      actions.walking.setLoop(THREE.LoopRepeat);
+    }
+    if (runClip) {
+      actions.running = mixer.clipAction(runClip);
+      actions.running.setLoop(THREE.LoopRepeat);
+    }
+
+    if (actions.walking) {
+      actions.walking.enabled = true;
+      actions.walking.setEffectiveWeight(1);
+      actions.walking.play();
+      actions.walking.time = 0.25;
+      mixer.update(0);
+      actions.walking.paused = true;
+      rig.activeAction = actions.walking;
+    } else if (actions.running) {
+      actions.running.enabled = true;
+      actions.running.setEffectiveWeight(1);
+      actions.running.play();
+      actions.running.time = 0.15;
+      mixer.update(0);
+      actions.running.paused = true;
+      rig.activeAction = actions.running;
+    }
+
+    rig.mixer = mixer;
+    rig.actions = actions;
+    rig.isGLB = true;
+  }
+
+  if (cachedHenryGLTF) {
+    attachGLB(cachedHenryGLTF);
+  } else {
+    preloadHenryGLB().then(attachGLB).catch(() => {});
+  }
+
+  return rig;
 }
 
 export function createFootprintMesh(side = 1) {
@@ -444,9 +557,114 @@ export function createFootprintMesh(side = 1) {
   return g;
 }
 
+function crossfadeAction(rig, nextAction, duration = 0.18) {
+  if (!nextAction) return;
+  if (rig.activeAction === nextAction) {
+    nextAction.enabled = true;
+    return;
+  }
+  const prev = rig.activeAction;
+  nextAction.reset();
+  nextAction.enabled = true;
+  nextAction.setEffectiveWeight(1);
+  nextAction.play();
+  if (prev) {
+    prev.crossFadeTo(nextAction, duration, true);
+  } else {
+    nextAction.fadeIn(duration);
+  }
+  rig.activeAction = nextAction;
+}
+
 export function animateHenry(rig, dt, state) {
   const { isMoving, isSprinting, isJumping, isSliding, isHiding, stumbleTimer, runCycle } = state;
 
+  if (rig.isGLB && rig.mixer) {
+    const walkAct = rig.actions.walking || rig.actions.running;
+    const runAct = rig.actions.running || rig.actions.walking;
+
+    if (isHiding) {
+      if (rig.activeAction) rig.activeAction.paused = true;
+      rig.bodyPivot.position.y = THREE.MathUtils.lerp(rig.bodyPivot.position.y, -0.55, 10 * dt);
+      rig.bodyPivot.rotation.x = THREE.MathUtils.lerp(rig.bodyPivot.rotation.x, 0.2, 10 * dt);
+      rig.bodyPivot.rotation.y = Math.sin(runCycle * 0.9) * 0.48;
+      rig.bodyPivot.rotation.z = THREE.MathUtils.lerp(rig.bodyPivot.rotation.z, 0, 10 * dt);
+      rig.bodyPivot.scale.set(1, 0.88, 1);
+      rig.mixer.update(dt);
+      return;
+    }
+
+    if (isSliding) {
+      crossfadeAction(rig, runAct, 0.12);
+      if (runAct) {
+        runAct.paused = false;
+        runAct.setEffectiveTimeScale(0.18);
+      }
+      rig.bodyPivot.position.y = THREE.MathUtils.lerp(rig.bodyPivot.position.y, -1.0, 14 * dt);
+      rig.bodyPivot.rotation.x = THREE.MathUtils.lerp(rig.bodyPivot.rotation.x, -0.82, 14 * dt);
+      rig.bodyPivot.rotation.y = THREE.MathUtils.lerp(rig.bodyPivot.rotation.y, 0, 14 * dt);
+      rig.bodyPivot.rotation.z = THREE.MathUtils.lerp(rig.bodyPivot.rotation.z, 0, 14 * dt);
+      rig.bodyPivot.scale.set(1, 0.72, 1);
+      rig.mixer.update(dt);
+      return;
+    }
+
+    if (!isMoving && !isJumping) {
+      crossfadeAction(rig, walkAct, 0.18);
+      if (walkAct) {
+        walkAct.setEffectiveTimeScale(0);
+        walkAct.paused = true;
+      }
+      rig.bodyPivot.position.y = THREE.MathUtils.lerp(rig.bodyPivot.position.y, 0, 10 * dt);
+      rig.bodyPivot.rotation.x = THREE.MathUtils.lerp(rig.bodyPivot.rotation.x, 0, 10 * dt);
+      rig.bodyPivot.rotation.y = THREE.MathUtils.lerp(rig.bodyPivot.rotation.y, 0, 10 * dt);
+      rig.bodyPivot.rotation.z = THREE.MathUtils.lerp(rig.bodyPivot.rotation.z, 0, 10 * dt);
+      rig.bodyPivot.scale.set(1, 1 + Math.sin(runCycle * 1.2) * 0.015, 1);
+      rig.mixer.update(dt);
+      return;
+    }
+
+    if (isJumping) {
+      crossfadeAction(rig, runAct, 0.14);
+      if (runAct) {
+        runAct.paused = false;
+        runAct.setEffectiveTimeScale(0.35);
+      }
+      rig.bodyPivot.position.y = THREE.MathUtils.lerp(rig.bodyPivot.position.y, 0, 12 * dt);
+      rig.bodyPivot.rotation.x = THREE.MathUtils.lerp(rig.bodyPivot.rotation.x, 0.18, 12 * dt);
+      rig.bodyPivot.rotation.y = THREE.MathUtils.lerp(rig.bodyPivot.rotation.y, 0, 12 * dt);
+      rig.bodyPivot.rotation.z = THREE.MathUtils.lerp(rig.bodyPivot.rotation.z, 0, 12 * dt);
+      rig.bodyPivot.scale.set(1, 1, 1);
+      rig.mixer.update(dt);
+      return;
+    }
+
+    // Moving / Running / Sprinting
+    if (isSprinting) {
+      crossfadeAction(rig, runAct, 0.18);
+      if (runAct) {
+        runAct.paused = false;
+        runAct.setEffectiveTimeScale(stumbleTimer > 0 ? 0.75 : 1.35);
+      }
+      rig.bodyPivot.rotation.x = THREE.MathUtils.lerp(rig.bodyPivot.rotation.x, stumbleTimer > 0 ? -0.22 : 0.16, 12 * dt);
+    } else {
+      crossfadeAction(rig, walkAct, 0.18);
+      if (walkAct) {
+        walkAct.paused = false;
+        walkAct.setEffectiveTimeScale(stumbleTimer > 0 ? 0.85 : 1.75);
+      }
+      rig.bodyPivot.rotation.x = THREE.MathUtils.lerp(rig.bodyPivot.rotation.x, stumbleTimer > 0 ? -0.22 : 0.08, 12 * dt);
+    }
+
+    rig.bodyPivot.position.y = THREE.MathUtils.lerp(rig.bodyPivot.position.y, 0, 12 * dt);
+    rig.bodyPivot.rotation.y = THREE.MathUtils.lerp(rig.bodyPivot.rotation.y, 0, 12 * dt);
+    rig.bodyPivot.rotation.z = stumbleTimer > 0 ? Math.sin(runCycle * 4.5) * 0.2 : THREE.MathUtils.lerp(rig.bodyPivot.rotation.z, 0, 10 * dt);
+    rig.bodyPivot.scale.set(1, 1, 1);
+    rig.mixer.update(dt);
+    return;
+  }
+
+  // Fallback procedural animation when GLB is still loading
   if (isHiding) {
     rig.bodyPivot.position.y = THREE.MathUtils.lerp(rig.bodyPivot.position.y, -0.55, 10 * dt);
     rig.bodyPivot.rotation.x = THREE.MathUtils.lerp(rig.bodyPivot.rotation.x, 0.25, 10 * dt);

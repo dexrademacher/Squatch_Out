@@ -4,6 +4,8 @@ extends Node3D
 ## burnt-orange shaggy fur, windswept spiky fur tufts, bulging white cartoon eyes,
 ## wide friendly peach-tan snout, extra-long swinging gangly arms, and GIANT Bigfoot feet!
 
+const MESHY_GLB_PATH := "res://assets/models/henry_sasquatch.glb"
+
 var body_pivot: Node3D
 var torso: Node3D
 var head: Node3D
@@ -12,6 +14,11 @@ var arm_r: Node3D
 var leg_l: Node3D
 var leg_r: Node3D
 var carry_anchor: Node3D
+
+var is_glb: bool = false
+var anim_player: AnimationPlayer = null
+var glb_root: Node3D = null
+var _cur_anim: String = ""
 
 func _ready() -> void:
 	_build_model()
@@ -34,7 +41,46 @@ func _add_mesh(parent: Node3D, mesh: Mesh, mat: Material, pos: Vector3 = Vector3
 	parent.add_child(mi)
 	return mi
 
+func _find_anim_player(node: Node) -> AnimationPlayer:
+	if node is AnimationPlayer:
+		return node as AnimationPlayer
+	for child in node.get_children():
+		var found := _find_anim_player(child)
+		if found != null:
+			return found
+	return null
+
 func _build_model() -> void:
+	body_pivot = Node3D.new()
+	add_child(body_pivot)
+
+	# Anchor on Henry's back/shoulder for rescued baby forest animals
+	carry_anchor = Node3D.new()
+	carry_anchor.position = Vector3(0.0, 2.95, -0.75)
+	body_pivot.add_child(carry_anchor)
+
+	if ResourceLoader.exists(MESHY_GLB_PATH):
+		var packed := load(MESHY_GLB_PATH) as PackedScene
+		if packed != null:
+			glb_root = packed.instantiate() as Node3D
+			if glb_root != null:
+				glb_root.scale = Vector3(2.55, 2.55, 2.55)
+				body_pivot.add_child(glb_root)
+				anim_player = _find_anim_player(glb_root)
+				if anim_player != null:
+					for anim_name in anim_player.get_animation_list():
+						var anim := anim_player.get_animation(anim_name)
+						if anim != null:
+							anim.loop_mode = Animation.LOOP_LINEAR
+					var start_clip := "Walking" if anim_player.has_animation("Walking") else (anim_player.get_animation_list()[0] if anim_player.get_animation_list().size() > 0 else "")
+					if start_clip != "":
+						anim_player.play(start_clip)
+						anim_player.seek(0.25, true)
+						anim_player.pause()
+						_cur_anim = start_clip
+				is_glb = true
+				return
+
 	var fur_orange := _toon_mat(Color("#d9782d"))
 	var fur_dark := _toon_mat(Color("#a64d17"))
 	var fur_ink := _toon_mat(Color("#381a0a"))
@@ -43,9 +89,6 @@ func _build_model() -> void:
 	eye_white.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var pupil_mat := _toon_mat(Color("#1b120e"), 0.2)
 	pupil_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-
-	body_pivot = Node3D.new()
-	add_child(body_pivot)
 
 	# Torso (slightly pear-shaped shaggy body)
 	torso = Node3D.new()
@@ -133,11 +176,6 @@ func _build_model() -> void:
 	body_pivot.add_child(leg_l)
 	body_pivot.add_child(leg_r)
 
-	# Anchor on Henry's back/shoulder for rescued baby forest animals
-	carry_anchor = Node3D.new()
-	carry_anchor.position = Vector3(0.0, 0.88, -0.62)
-	torso.add_child(carry_anchor)
-
 func _build_arm(side: float, fur_orange: Material, fur_dark: Material, skin_peach: Material) -> Node3D:
 	var pivot := Node3D.new()
 	pivot.position = Vector3(side * 0.78, 0.58, 0.0)
@@ -188,7 +226,73 @@ func _build_leg(side: float, fur_orange: Material, fur_dark: Material, skin_peac
 		_add_mesh(pivot, toe_m, skin_peach, Vector3(float(ti) * 0.14, -1.48, z_off))
 	return pivot
 
+func _play_anim(clip_name: String, speed: float = 1.0) -> void:
+	if anim_player == null:
+		return
+	var target := clip_name
+	if not anim_player.has_animation(target):
+		var list := anim_player.get_animation_list()
+		if list.is_empty():
+			return
+		target = list[0]
+	if _cur_anim != target or not anim_player.is_playing():
+		anim_player.play(target, 0.18, speed)
+		_cur_anim = target
+	else:
+		anim_player.speed_scale = speed
+
 func update_animation(dt: float, is_moving: bool, is_sprinting: bool, is_jumping: bool, is_sliding: bool, is_hiding: bool, stumble_timer: float, run_cycle: float) -> void:
+	if is_glb and anim_player != null:
+		if is_hiding:
+			anim_player.pause()
+			body_pivot.position.y = lerpf(body_pivot.position.y, -0.55, 10.0 * dt)
+			body_pivot.rotation.x = lerpf(body_pivot.rotation.x, 0.20, 10.0 * dt)
+			body_pivot.rotation.y = sin(run_cycle * 0.9) * 0.48
+			body_pivot.rotation.z = lerpf(body_pivot.rotation.z, 0.0, 10.0 * dt)
+			body_pivot.scale = Vector3(1.0, 0.88, 1.0)
+			return
+
+		if is_sliding:
+			_play_anim("Running", 0.18)
+			body_pivot.position.y = lerpf(body_pivot.position.y, -1.0, 14.0 * dt)
+			body_pivot.rotation.x = lerpf(body_pivot.rotation.x, -0.82, 14.0 * dt)
+			body_pivot.rotation.y = lerpf(body_pivot.rotation.y, 0.0, 14.0 * dt)
+			body_pivot.rotation.z = lerpf(body_pivot.rotation.z, 0.0, 14.0 * dt)
+			body_pivot.scale = Vector3(1.0, 0.72, 1.0)
+			return
+
+		if not is_moving and not is_jumping:
+			_play_anim("Walking", 0.0)
+			anim_player.pause()
+			body_pivot.position.y = lerpf(body_pivot.position.y, 0.0, 10.0 * dt)
+			body_pivot.rotation.x = lerpf(body_pivot.rotation.x, 0.0, 10.0 * dt)
+			body_pivot.rotation.y = lerpf(body_pivot.rotation.y, 0.0, 10.0 * dt)
+			body_pivot.rotation.z = lerpf(body_pivot.rotation.z, 0.0, 10.0 * dt)
+			body_pivot.scale = Vector3(1.0, 1.0 + sin(run_cycle * 1.2) * 0.015, 1.0)
+			return
+
+		if is_jumping:
+			_play_anim("Running", 0.35)
+			body_pivot.position.y = lerpf(body_pivot.position.y, 0.0, 12.0 * dt)
+			body_pivot.rotation.x = lerpf(body_pivot.rotation.x, 0.18, 12.0 * dt)
+			body_pivot.rotation.y = lerpf(body_pivot.rotation.y, 0.0, 12.0 * dt)
+			body_pivot.rotation.z = lerpf(body_pivot.rotation.z, 0.0, 12.0 * dt)
+			body_pivot.scale = Vector3.ONE
+			return
+
+		if is_sprinting:
+			_play_anim("Running", 0.75 if stumble_timer > 0.0 else 1.35)
+			body_pivot.rotation.x = lerpf(body_pivot.rotation.x, -0.22 if stumble_timer > 0.0 else 0.16, 12.0 * dt)
+		else:
+			_play_anim("Walking", 0.85 if stumble_timer > 0.0 else 1.75)
+			body_pivot.rotation.x = lerpf(body_pivot.rotation.x, -0.22 if stumble_timer > 0.0 else 0.08, 12.0 * dt)
+
+		body_pivot.position.y = lerpf(body_pivot.position.y, 0.0, 12.0 * dt)
+		body_pivot.rotation.y = lerpf(body_pivot.rotation.y, 0.0, 12.0 * dt)
+		body_pivot.rotation.z = sin(run_cycle * 4.5) * 0.2 if stumble_timer > 0.0 else lerpf(body_pivot.rotation.z, 0.0, 10.0 * dt)
+		body_pivot.scale = Vector3.ONE
+		return
+
 	if is_hiding:
 		body_pivot.position.y = lerpf(body_pivot.position.y, -0.55, 10.0 * dt)
 		body_pivot.rotation.x = lerpf(body_pivot.rotation.x, 0.25, 10.0 * dt)
