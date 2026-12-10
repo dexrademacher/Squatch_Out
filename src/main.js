@@ -240,7 +240,13 @@ const engine = new GameEngine(gameCanvas, minimapRenderer, audio, {
     } else if (data.isUphill) {
       prompts.push(`<span class="prompt-chip chip-turn">⛰️ Steep Uphill Slowdown — Hold [Shift] to power up!</span>`);
     }
-    if (!data.isMoving && !data.isHiding && !data.forageAction && data.elapsed < 7) {
+    if (data.blockedAhead && !data.forageAction) {
+      const opts = [];
+      if (data.canTurnLeft) opts.push('[Q] Turn Left');
+      if (data.canTurnRight) opts.push('[E] Turn Right');
+      opts.push('[X] Turn Around');
+      prompts.push(`<span class="prompt-chip chip-turn">🧭 Corner! Press ${opts.join(' • ')}</span>`);
+    } else if (!data.isMoving && !data.isHiding && !data.forageAction && data.elapsed < 7) {
       prompts.push(`<span class="prompt-chip chip-turn">🦶 Hold [W/↑] Forward • Hold [A/D] Glide Smoothly!</span>`);
     }
     if (data.isHiding) {

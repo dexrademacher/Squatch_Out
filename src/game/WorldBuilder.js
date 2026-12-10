@@ -1561,6 +1561,9 @@ export function createForageMesh(foodType = 'raspberry', barkMat = null) {
 
   if (foodType === 'blueberry') {
     const customBlue = hasMeshyModel('pnw_blueberry_bush') ? instantiateMeshyModel('pnw_blueberry_bush', 3.2) : null;
+    const customBluePicked = hasMeshyModel('pnw_blueberry_bush_picked')
+      ? instantiateMeshyModel('pnw_blueberry_bush_picked', 3.2)
+      : null;
     const ring = new THREE.Mesh(
       new THREE.RingGeometry(2.6, 3.15, 24),
       new THREE.MeshBasicMaterial({ color: '#619bff', transparent: true, opacity: 0.72, side: THREE.DoubleSide })
@@ -1568,17 +1571,22 @@ export function createForageMesh(foodType = 'raspberry', barkMat = null) {
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = 0.14;
     if (customBlue) {
-      g.add(customBlue.group, ring);
-      const berriesGroup = new THREE.Group();
-      const blueMat = toonMat('#3874ff', { emissive: '#1438a8', emissiveIntensity: 0.48 });
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2;
-        const b = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), blueMat);
-        b.position.set(Math.cos(a) * 1.25, 1.5 + (i % 2) * 0.45, Math.sin(a) * 1.25);
-        berriesGroup.add(b);
+      const fullModel = customBlue.group;
+      let pickedModel;
+      if (customBluePicked) {
+        pickedModel = customBluePicked.group;
+      } else {
+        pickedModel = new THREE.Group();
+        const bareMat = toonMat('#1c6e58');
+        const d1 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.45, 1), bareMat);
+        d1.scale.set(1.15, 0.88, 1.15);
+        d1.position.y = 1.15;
+        d1.castShadow = true;
+        pickedModel.add(d1);
       }
-      g.add(berriesGroup);
-      g.userData = { berriesGroup, progressRing: ring };
+      pickedModel.visible = false;
+      g.add(fullModel, pickedModel, ring);
+      g.userData = { fullModel, pickedModel, progressRing: ring };
       return g;
     }
 
@@ -1610,6 +1618,9 @@ export function createForageMesh(foodType = 'raspberry', barkMat = null) {
 
   if (foodType === 'apple') {
     const customApple = hasMeshyModel('pnw_apple_tree') ? instantiateMeshyModel('pnw_apple_tree', 9.8) : null;
+    const customApplePicked = hasMeshyModel('pnw_apple_tree_picked')
+      ? instantiateMeshyModel('pnw_apple_tree_picked', 9.8)
+      : null;
     const ring = new THREE.Mesh(
       new THREE.RingGeometry(2.8, 3.55, 24),
       new THREE.MeshBasicMaterial({ color: '#ff5252', transparent: true, opacity: 0.78, side: THREE.DoubleSide })
@@ -1618,18 +1629,23 @@ export function createForageMesh(foodType = 'raspberry', barkMat = null) {
     ring.position.y = 0.14;
     if (customApple) {
       const canopyGroup = new THREE.Group();
-      canopyGroup.add(customApple.group);
-      const applesGroup = new THREE.Group();
-      const appleMat = toonMat('#ff2b3a', { emissive: '#a80f1c', emissiveIntensity: 0.42 });
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2;
-        const ap = new THREE.Mesh(new THREE.SphereGeometry(0.38, 8, 8), appleMat);
-        ap.position.set(Math.cos(a) * 2.1, 6.8 + (i % 2) * 0.9, Math.sin(a) * 2.1);
-        applesGroup.add(ap);
+      const fullModel = customApple.group;
+      let pickedModel;
+      if (customApplePicked) {
+        pickedModel = customApplePicked.group;
+      } else {
+        pickedModel = new THREE.Group();
+        const tBark = barkMat || toonMat('#7a4526');
+        const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.75, 6.8, 8), tBark);
+        tr.position.y = 3.4;
+        const lf = new THREE.Mesh(new THREE.IcosahedronGeometry(2.7, 1), toonMat('#34ba58'));
+        lf.position.y = 7.4;
+        pickedModel.add(tr, lf);
       }
-      canopyGroup.add(applesGroup);
+      pickedModel.visible = false;
+      canopyGroup.add(fullModel, pickedModel);
       g.add(canopyGroup, ring);
-      g.userData = { canopyGroup, applesGroup, progressRing: ring };
+      g.userData = { canopyGroup, fullModel, pickedModel, progressRing: ring };
       return g;
     }
 
@@ -1679,14 +1695,40 @@ export function createForageMesh(foodType = 'raspberry', barkMat = null) {
     return g;
   }
 
-  // Wild Pacific Raspberry (Quick-Swipe!)
+  // Wild Pacific Raspberry (Quick-Swipe -> swaps to stripped leafy stem!)
   const berriesGroup = new THREE.Group();
   const customRasp = hasMeshyModel('pnw_raspberry_bramble') ? instantiateMeshyModel('pnw_raspberry_bramble', 1.4) : null;
+  const customRaspPicked = hasMeshyModel('pnw_raspberry_bramble_picked')
+    ? instantiateMeshyModel('pnw_raspberry_bramble_picked', 1.1)
+    : null;
+
+  let pickedModel;
+  if (customRaspPicked) {
+    pickedModel = customRaspPicked.group;
+  } else {
+    pickedModel = new THREE.Group();
+    const stemMat = toonMat('#4a6e32');
+    const leafMat = toonMat('#38d664');
+    const twig = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.72, 6), stemMat);
+    twig.position.y = 0.36;
+    twig.rotation.z = 0.18;
+    pickedModel.add(twig);
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2;
+      const lf = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.45, 4), leafMat);
+      lf.position.set(Math.cos(a) * 0.22, 0.62, Math.sin(a) * 0.22);
+      lf.rotation.z = Math.cos(a) * 1.15;
+      lf.rotation.x = -Math.sin(a) * 1.15;
+      pickedModel.add(lf);
+    }
+  }
+  pickedModel.visible = false;
+
   if (customRasp) {
     customRasp.group.position.y = -0.65;
     berriesGroup.add(customRasp.group);
-    g.add(berriesGroup);
-    g.userData = { berriesGroup };
+    g.add(berriesGroup, pickedModel);
+    g.userData = { fullModel: berriesGroup, pickedModel, berriesGroup };
     return g;
   }
 
@@ -1702,8 +1744,8 @@ export function createForageMesh(foodType = 'raspberry', barkMat = null) {
   leaf.position.y = 0.56;
   leaf.rotation.x = 0.22;
   berriesGroup.add(c, d1, d2, d3, leaf);
-  g.add(berriesGroup);
-  g.userData = { berriesGroup };
+  g.add(berriesGroup, pickedModel);
+  g.userData = { fullModel: berriesGroup, pickedModel, berriesGroup };
   return g;
 }
 
@@ -1756,62 +1798,189 @@ export function createPedestrianModel(seed = 1) {
 }
 
 // =====================================================================
-// TRAIL OBSTACLES
+// TRAIL OBSTACLES — Seamless Extensions of Each Biome's Natural Map Edges
 // =====================================================================
-function createObstacleMesh(type, barkMat, isHorizontalCorridor) {
+function createObstacleMesh(type, barkMat, isHorizontalCorridor, biomeKey = 'chuckanut', theme = {}, seed = 1, sideSign = 1) {
   const group = new THREE.Group();
   if (isHorizontalCorridor) {
     group.rotation.y = Math.PI / 2;
   }
 
+  const isSnow = biomeKey === 'rainier' || biomeKey === 'baker';
+  const isCity = biomeKey === 'seattle';
+  const isCoast = biomeKey === 'sanjuan';
+  const isAlpine = biomeKey === 'enchantments';
+
+  const rockColor = isSnow
+    ? '#87c5e8'
+    : isCoast
+    ? '#485661'
+    : isAlpine
+    ? '#9faab2'
+    : isCity
+    ? '#9e4738'
+    : '#9c6e46';
+  const rockMat = toonMat(rockColor);
+  const accentColor = (theme.canopyColors && theme.canopyColors[0]) || (isSnow ? '#dff6ff' : '#35a858');
+  const foliageMat = toonMat(accentColor);
+  const mossMat = toonMat(isSnow ? '#eff9ff' : isAlpine ? '#e8b93c' : isCoast ? '#4c7a52' : '#58bf4b');
+  const timberMat = isCoast ? toonMat('#9ba1a6') : isCity ? toonMat('#247885') : barkMat;
+  const halfSpan = TILE_SIZE * 0.56; // Extends right into the natural boundary walls on both sides
+
   if (type === 'L') {
-    const log = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.78, TILE_SIZE * 0.76, 10), barkMat);
-    log.rotation.z = Math.PI / 2;
-    log.position.y = 0.72;
-    log.castShadow = true;
-    const capGeo = new THREE.CircleGeometry(0.66, 10);
-    const capMat = toonMat('#e8cfa0');
-    const c1 = new THREE.Mesh(capGeo, capMat);
-    c1.position.set(TILE_SIZE * 0.382, 0.72, 0);
-    c1.rotation.y = Math.PI / 2;
-    const c2 = c1.clone();
-    c2.position.x = -TILE_SIZE * 0.382;
-    c2.rotation.y = -Math.PI / 2;
-    group.add(log, c1, c2);
+    // FALLEN NURSE LOG / DRIFTWOOD / SNOW BERM / STREET PLANTER CURB extending wall-to-wall
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-halfSpan, 0.92, 0.25),
+      new THREE.Vector3(-TILE_SIZE * 0.22, 0.72, -0.18),
+      new THREE.Vector3(TILE_SIZE * 0.22, 0.76, 0.2),
+      new THREE.Vector3(halfSpan, 0.88, -0.22),
+    ]);
+    const trunk = new THREE.Mesh(new THREE.TubeGeometry(curve, 14, 0.72, 10, false), timberMat);
+    trunk.castShadow = true;
+    trunk.receiveShadow = true;
+    group.add(trunk);
+
+    // Wall-side anchor shoulders (roots / coastal rocks / snowbanks / brick curbs) fusing obstacle into map edge
+    for (const s of [-1, 1]) {
+      const shoulder = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(s < 0 ? 1.85 : 1.55, 1),
+        isSnow ? mossMat : s < 0 ? timberMat : rockMat
+      );
+      shoulder.scale.set(1.25, 0.88, 1.35);
+      shoulder.position.set(s * (halfSpan - 0.5), 0.75, 0);
+      shoulder.castShadow = true;
+      group.add(shoulder);
+
+      if (!isCity && !isSnow) {
+        const fern = createSwordFern(0.82);
+        fern.position.set(s * (halfSpan - 1.5), 0.1, s * 0.9);
+        group.add(fern);
+      }
+    }
+
+    // Biome-specific top accents (moss cushions, snow pillows, golden chanterelles, or curb planters)
+    for (let x = -5.2; x <= 5.2; x += 2.6) {
+      const puff = new THREE.Mesh(new THREE.SphereGeometry(0.56, 8, 6), mossMat);
+      puff.scale.set(1.35, 0.42, 0.95);
+      puff.position.set(x, 1.34, Math.sin(x) * 0.16);
+      group.add(puff);
+    }
+    if (!isSnow && !isCity && !isCoast) {
+      for (const mx of [-2.8, 1.9, 4.1]) {
+        const mush = createMushroom('#f2a538', 0.48);
+        mush.position.set(mx, 1.38, 0.12);
+        group.add(mush);
+      }
+    }
   } else if (type === 'V') {
-    const vineMat = toonMat('#2da65b');
-    const flowerMat = toonMat('#ff6996', { emissive: '#a8224f', emissiveIntensity: 0.2 });
-    const postGeo = new THREE.CylinderGeometry(0.36, 0.46, 4.6, 8);
-    const pL = new THREE.Mesh(postGeo, barkMat);
-    pL.position.set(-TILE_SIZE * 0.4, 2.3, 0);
-    const pR = pL.clone();
-    pR.position.x = TILE_SIZE * 0.4;
-    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, TILE_SIZE * 0.84, 8), vineMat);
-    beam.rotation.z = Math.PI / 2;
-    beam.position.y = 2.85;
-    beam.castShadow = true;
-    group.add(pL, pR, beam);
-    for (let x = -4; x <= 4; x += 2) {
-      const fl = new THREE.Mesh(new THREE.SphereGeometry(0.38, 8, 8), flowerMat);
-      fl.position.set(x, 2.35, 0);
-      group.add(fl);
+    // OVERHANGING BIOME ARCH growing directly out of both boundary walls (Slide under!)
+    const archCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-halfSpan - 0.6, 0, 0.3),
+      new THREE.Vector3(-halfSpan + 1.4, 2.35, 0.1),
+      new THREE.Vector3(-TILE_SIZE * 0.18, 3.05, -0.18),
+      new THREE.Vector3(TILE_SIZE * 0.18, 3.02, 0.18),
+      new THREE.Vector3(halfSpan - 1.4, 2.35, -0.1),
+      new THREE.Vector3(halfSpan + 0.6, 0, -0.3),
+    ]);
+    const archMesh = new THREE.Mesh(new THREE.TubeGeometry(archCurve, 20, 0.52, 9, false), timberMat);
+    archMesh.castShadow = true;
+    group.add(archMesh);
+
+    // Flared root/bank bases embedded into the side boundaries
+    for (const s of [-1, 1]) {
+      const base = new THREE.Mesh(new THREE.ConeGeometry(1.5, 2.4, 7), isSnow ? mossMat : timberMat);
+      base.position.set(s * (halfSpan - 0.1), 1.15, 0);
+      base.rotation.z = s * 0.25;
+      base.castShadow = true;
+      group.add(base);
+    }
+
+    // Lush overhanging canopy / blossoms / snow / city lanterns draped along the arch
+    const blossomMat = toonMat(
+      isSnow ? '#8be0ff' : isCity ? '#ffdf5d' : isAlpine ? '#f7c948' : '#ff6996',
+      { emissive: isCity ? '#e69f00' : '#7a1f40', emissiveIntensity: isCity ? 0.5 : 0.18 }
+    );
+    for (let i = -3; i <= 3; i++) {
+      const x = i * 2.25;
+      const y = 3.15 - Math.abs(i) * 0.16;
+      const leafPuff = new THREE.Mesh(new THREE.IcosahedronGeometry(0.95, 1), foliageMat);
+      leafPuff.scale.set(1.2, 0.72, 1.05);
+      leafPuff.position.set(x, y + 0.35, (i % 2 === 0 ? 1 : -1) * 0.35);
+      leafPuff.castShadow = true;
+      group.add(leafPuff);
+
+      const accent = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 8), blossomMat);
+      accent.position.set(x, y - 0.45, 0);
+      group.add(accent);
     }
   } else if (type === 'B') {
-    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.65, 1), toonMat('#7a878f'));
-    rock.scale.set(1.05, 1.15, 0.95);
-    rock.position.y = 1.35;
-    rock.castShadow = true;
-    const mossCap = new THREE.Mesh(new THREE.SphereGeometry(1.3, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), toonMat('#5ec953'));
-    mossCap.position.y = 1.85;
-    group.add(rock, mossCap);
+    // WALL-ANCHORED OUTCROP / SPUR extending from one boundary edge into the corridor (Glide around!)
+    // Built in local space centered at the collision point (x=0); shoulder reaches back to wall at sideSign * 6.2
+    const mainRock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.85, 1), rockMat);
+    mainRock.scale.set(1.15, 1.2, 1.05);
+    mainRock.position.set(0, 1.4, 0);
+    mainRock.castShadow = true;
+    mainRock.receiveShadow = true;
+    group.add(mainRock);
+
+    // Connecting bridge shoulder fusing the outcrop into the adjacent map wall
+    const bridge = new THREE.Mesh(new THREE.DodecahedronGeometry(2.35, 1), rockMat);
+    bridge.scale.set(1.55, 1.15, 1.25);
+    bridge.position.set(sideSign * 3.1, 1.55, 0.1);
+    bridge.castShadow = true;
+    group.add(bridge);
+
+    const wallAnchor = new THREE.Mesh(new THREE.DodecahedronGeometry(2.8, 1), rockMat);
+    wallAnchor.scale.set(1.3, 1.45, 1.35);
+    wallAnchor.position.set(sideSign * 5.6, 2.05, -0.15);
+    wallAnchor.castShadow = true;
+    group.add(wallAnchor);
+
+    // Biome cap (emerald moss, snowdrift, golden lichen, or cedar shrub planter)
+    const cap = new THREE.Mesh(
+      new THREE.SphereGeometry(1.55, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.52),
+      mossMat
+    );
+    cap.position.set(sideSign * 0.6, 2.05, 0);
+    cap.scale.set(1.5, 0.72, 1.05);
+    group.add(cap);
+
+    if (!isSnow && !isCity) {
+      const fern = createSwordFern(0.88);
+      fern.position.set(sideSign * 2.2, 0.1, 1.3);
+      group.add(fern);
+    }
   } else if (type === 'M') {
-    const mud = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.5, 0.16, 16), toonMat('#6b4423'));
-    mud.position.y = 0.1;
-    const bub1 = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 8), toonMat('#8c5d32'));
-    bub1.position.set(-0.7, 0.25, 0.4);
-    const bub2 = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), toonMat('#8c5d32'));
-    bub2.position.set(0.85, 0.2, -0.5);
-    group.add(mud, bub1, bub2);
+    // NATURAL EDGE-BLEEDING MUD SEEP / TIDEPOOL / SNOWDRIFT / RAIN PUDDLE
+    const seepColor = isSnow ? '#d4f1ff' : isCoast ? '#2c6b66' : isCity ? '#3f5d75' : '#6b4423';
+    const rimColor = isSnow ? '#f2fbff' : isCoast ? '#4d8a5e' : isCity ? '#5a7f9c' : '#8c5d32';
+    const seepMat = toonMat(seepColor);
+    const rimMat = toonMat(rimColor);
+
+    const mainPool = new THREE.Mesh(new THREE.CylinderGeometry(2.45, 2.65, 0.16, 16), seepMat);
+    mainPool.position.set(0, 0.1, 0);
+    mainPool.scale.set(1.05, 1, 1.15);
+    group.add(mainPool);
+
+    // Extension lobe bleeding straight out of the adjacent boundary wall
+    const edgeLobe = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.8, 0.18, 14), seepMat);
+    edgeLobe.position.set(sideSign * 3.4, 0.11, 0.2);
+    edgeLobe.scale.set(1.45, 1, 1.25);
+    group.add(edgeLobe);
+
+    const b1 = new THREE.Mesh(new THREE.SphereGeometry(0.34, 8, 8), rimMat);
+    b1.position.set(-0.65, 0.24, 0.45);
+    const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), rimMat);
+    b2.position.set(0.85, 0.2, -0.5);
+    group.add(b1, b2);
+
+    if (!isCity) {
+      const edgeTuft = isSnow
+        ? new THREE.Mesh(new THREE.DodecahedronGeometry(1.1, 1), rimMat)
+        : createSwordFern(0.9);
+      edgeTuft.position.set(sideSign * 4.4, isSnow ? 0.45 : 0.08, -0.9);
+      group.add(edgeTuft);
+    }
   }
 
   return group;
@@ -2335,6 +2504,102 @@ export function buildLevelWorld(scene, level, parsed) {
     slopeDirLookup[`${s.r},${s.c}`] = s;
   }
 
+  // =====================================================================
+  // FOOD CLEARANCE RULES: Never place food near obstacles or turns/corners
+  // =====================================================================
+  const OBS_CHARS = new Set(['L', 'V', 'B', 'M']);
+  const isWalkTile = (rr, cc) =>
+    rr >= 0 &&
+    rr < parsed.rows &&
+    cc >= 0 &&
+    cc < parsed.cols &&
+    parsed.grid[rr][cc] !== '#' &&
+    parsed.grid[rr][cc] !== '~';
+
+  const isStraightCorridorTile = (rr, cc) => {
+    if (!isWalkTile(rr, cc)) return false;
+    const n = isWalkTile(rr - 1, cc);
+    const s = isWalkTile(rr + 1, cc);
+    const w = isWalkTile(rr, cc - 1);
+    const e = isWalkTile(rr, cc + 1);
+    return (n && s && !w && !e) || (w && e && !n && !s);
+  };
+
+  const isNearObstacleTile = (rr, cc) => {
+    for (const [dr, dc] of [
+      [0, 0],
+      [-1, 0],
+      [1, 0],
+      [0, -1],
+      [0, 1],
+    ]) {
+      const nr = rr + dr;
+      const nc = cc + dc;
+      if (nr >= 0 && nr < parsed.rows && nc >= 0 && nc < parsed.cols && OBS_CHARS.has(parsed.grid[nr][nc])) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  // Returns { safe, shiftAlong } where shiftAlong pushes food away from an adjacent turn if one end of a straightaway borders a corner.
+  const evaluateFoodTile = (rr, cc) => {
+    if (!isStraightCorridorTile(rr, cc) || isNearObstacleTile(rr, cc)) {
+      return { safe: false, shiftAlong: 0, nearOneTurn: false };
+    }
+    const isHoriz = isWalkTile(rr, cc - 1) && isWalkTile(rr, cc + 1);
+    const prevStraight = isHoriz ? isStraightCorridorTile(rr, cc - 1) : isStraightCorridorTile(rr - 1, cc);
+    const nextStraight = isHoriz ? isStraightCorridorTile(rr, cc + 1) : isStraightCorridorTile(rr + 1, cc);
+    // Skip 1-tile straightaways squeezed directly between two turns
+    if (!prevStraight && !nextStraight) {
+      return { safe: false, shiftAlong: 0, nearOneTurn: true };
+    }
+    const shiftAlong = !prevStraight ? 3.2 : !nextStraight ? -3.2 : 0;
+    return { safe: true, shiftAlong, nearOneTurn: !prevStraight || !nextStraight };
+  };
+
+  // Relocate any Blueberry ('U') or Apple ('A') placed near a turn/obstacle onto the nearest clean straightaway '.' tile
+  const foodTypeOverride = new Map();
+  const safeDotPool = [];
+  for (let rr = 0; rr < parsed.rows; rr++) {
+    for (let cc = 0; cc < parsed.cols; cc++) {
+      if (parsed.grid[rr][cc] === '.' && evaluateFoodTile(rr, cc).safe) {
+        safeDotPool.push({ r: rr, c: cc });
+      }
+    }
+  }
+  const claimedSpecial = new Set();
+  for (let rr = 0; rr < parsed.rows; rr++) {
+    for (let cc = 0; cc < parsed.cols; cc++) {
+      const tileCh = parsed.grid[rr][cc];
+      if (tileCh !== 'U' && tileCh !== 'A') continue;
+      const info = evaluateFoodTile(rr, cc);
+      if (info.safe) {
+        foodTypeOverride.set(`${rr},${cc}`, tileCh);
+        claimedSpecial.add(`${rr},${cc}`);
+      } else {
+        // Pick nearest clean straightaway '.' tile (preferring tiles not adjacent to any turn)
+        let best = null;
+        let bestScore = Infinity;
+        for (const cand of safeDotPool) {
+          const key = `${cand.r},${cand.c}`;
+          if (claimedSpecial.has(key)) continue;
+          const candInfo = evaluateFoodTile(cand.r, cand.c);
+          const dist = Math.hypot(cand.r - rr, cand.c - cc) + (candInfo.nearOneTurn ? 4 : 0);
+          if (dist < bestScore) {
+            bestScore = dist;
+            best = cand;
+          }
+        }
+        if (best) {
+          const bKey = `${best.r},${best.c}`;
+          foodTypeOverride.set(bKey, tileCh);
+          claimedSpecial.add(bKey);
+        }
+      }
+    }
+  }
+
   for (let r = 0; r < parsed.rows; r++) {
     for (let c = 0; c < parsed.cols; c++) {
       const ch = parsed.grid[r][c];
@@ -2480,14 +2745,15 @@ export function buildLevelWorld(scene, level, parsed) {
         });
       }
 
-      // OBSTACLES ('L', 'V', 'B', 'M')
+      // OBSTACLES ('L', 'V', 'B', 'M') — Seamless Biome Map-Edge Extensions
       if (['L', 'V', 'B', 'M'].includes(ch)) {
         const isHorizontal = (openE || openW) && !(openN && openS);
-        const obsMesh = createObstacleMesh(ch, barkMat, isHorizontal);
+        const sideSign = seed % 2 === 0 ? 1 : -1;
+        const localSideSign = isHorizontal ? -sideSign : sideSign;
+        const obsMesh = createObstacleMesh(ch, barkMat, isHorizontal, level.biomeKey, theme, seed, localSideSign);
         let latOffset = 0;
         if (ch === 'B' || ch === 'M') {
-          const idx = (seed % 3) - 1;
-          latOffset = idx * 4.2;
+          latOffset = sideSign * 4.2;
           if (isHorizontal) obsMesh.position.set(pos.x, 0, pos.z + latOffset);
           else obsMesh.position.set(pos.x + latOffset, 0, pos.z);
         } else {
@@ -2505,14 +2771,17 @@ export function buildLevelWorld(scene, level, parsed) {
         });
       }
 
-      // PNW FORAGEABLE COLLECTIBLES: Blueberry ('U'), Washington Apple Tree ('A'), Raspberry ('.' / obstacles / slopes)
-      if (ch === 'U') {
+      // PNW FORAGEABLE COLLECTIBLES: Placed strictly on clean straightaways, away from obstacles & turns!
+      const tileKey = `${r},${c}`;
+      const assignedSpecial = foodTypeOverride.get(tileKey);
+      const foodEval = evaluateFoodTile(r, c);
+
+      if (assignedSpecial === 'U') {
         const bush = createForageMesh('blueberry', barkMat);
-        // Slightly tucked toward a corridor side so players smoothly slide & stop to pick!
         const isHorizontal = (openE || openW) && !(openN && openS);
         const sideShift = ((seed % 2) === 0 ? 1 : -1) * 4.4;
-        const bx = isHorizontal ? pos.x : pos.x + sideShift;
-        const bz = isHorizontal ? pos.z + sideShift : pos.z;
+        const bx = isHorizontal ? pos.x + foodEval.shiftAlong : pos.x + sideShift;
+        const bz = isHorizontal ? pos.z + sideShift : pos.z + foodEval.shiftAlong;
         bush.position.set(bx, 0, bz);
         worldGroup.add(bush);
         collectibles.push({
@@ -2528,12 +2797,12 @@ export function buildLevelWorld(scene, level, parsed) {
           baseY: 0,
           phase: seed * 0.5,
         });
-      } else if (ch === 'A') {
+      } else if (assignedSpecial === 'A') {
         const appleTree = createForageMesh('apple', barkMat);
         const isHorizontal = (openE || openW) && !(openN && openS);
         const sideShift = ((seed % 2) === 0 ? 1 : -1) * 4.8;
-        const ax = isHorizontal ? pos.x : pos.x + sideShift;
-        const az = isHorizontal ? pos.z + sideShift : pos.z;
+        const ax = isHorizontal ? pos.x + foodEval.shiftAlong : pos.x + sideShift;
+        const az = isHorizontal ? pos.z + sideShift : pos.z + foodEval.shiftAlong;
         appleTree.position.set(ax, 0, az);
         worldGroup.add(appleTree);
         collectibles.push({
@@ -2549,13 +2818,13 @@ export function buildLevelWorld(scene, level, parsed) {
           baseY: 0,
           phase: seed * 0.4,
         });
-      } else if (['.', 'L', 'V', 'B', 'M', '^', 'v', '>', '<'].includes(ch)) {
-        const isObsOrSlope = ch !== '.';
-        const count = isObsOrSlope ? 1 : level.berryDensity || 2;
+      } else if (['.', '^', 'v', '>', '<'].includes(ch) && foodEval.safe) {
+        const isSlope = ch !== '.';
+        const count = isSlope || foodEval.nearOneTurn ? 1 : level.berryDensity || 2;
         const isHorizontal = (openE || openW) && !(openN && openS);
         const lateralShift = ((r * 5 + c * 3) % 5 - 2) * (MAX_LATERAL * 0.36);
         for (let b = 0; b < count; b++) {
-          const offsetAlong = count === 1 ? 0 : b === 0 ? -3.4 : 3.4;
+          const offsetAlong = count === 1 ? foodEval.shiftAlong : b === 0 ? -3.4 : 3.4;
           const rx = isHorizontal ? pos.x + offsetAlong : pos.x + lateralShift;
           const rz = isHorizontal ? pos.z + lateralShift : pos.z + offsetAlong;
           const rasp = createForageMesh('raspberry', barkMat);

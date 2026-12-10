@@ -486,17 +486,26 @@ export class GameEngine {
       return;
     }
     if (p.isHiding) this.exitHide();
-    const oldCurR = p.curR;
-    const oldCurC = p.curC;
-    p.curR = p.nextR;
-    p.curC = p.nextC;
-    p.nextR = oldCurR;
-    p.nextC = oldCurC;
-    p.prog = Math.max(0.02, 1 - p.prog);
+    const wasBlocked = p.curR === p.nextR && p.curC === p.nextC;
     p.dir = (p.dir + 2) % 4;
+    if (wasBlocked) {
+      const nextStep = this.stepTile(p.curR, p.curC, p.dir);
+      p.nextR = nextStep.r;
+      p.nextC = nextStep.c;
+      p.prog = 0;
+    } else {
+      const oldCurR = p.curR;
+      const oldCurC = p.curC;
+      p.curR = p.nextR;
+      p.curC = p.nextC;
+      p.nextR = oldCurR;
+      p.nextC = oldCurC;
+      p.prog = Math.max(0.02, 1 - p.prog);
+    }
     p.lateralPos = -p.lateralPos;
     p.lateralVel = -p.lateralVel;
     p.queuedTurn = 0;
+    p.queuedTurnTimer = 0;
     this.audio.playTurnAround();
     this.spawnBurst(p.x, 0.5, p.z, '#f7d894', 10);
   }
@@ -785,88 +794,88 @@ export class GameEngine {
         if (p.mudSlowTimer > 0) targetSpeed *= 0.52;
       }
 
-      p.curSpeed = THREE.MathUtils.lerp(p.curSpeed, targetSpeed, (wantsForward ? 11 : 14) * dt);
-      if (p.curSpeed < 0.25 && !wantsForward) p.curSpeed = 0;
+      const blockedAhead = p.curR === p.nextR && p.curC === p.nextC;
 
-      const distStep = p.curSpeed * dt;
-      p.prog += distStep / TILE_SIZE;
-
-      if (p.isDownhillSliding && !p.isJumping) {
-        p.snowSprayTimer -= dt;
-        if (p.snowSprayTimer <= 0) {
-          p.snowSprayTimer = 0.09;
-          this.spawnBurst(p.x, 0.35, p.z, '#d9f6ff', 5);
-        }
-      }
-
-      // GIANT BIGFOOT STEPS & TRACKABLE FOOTPRINT TRAIL
-      if (p.curSpeed > 2 && !p.isJumping && !p.isSliding && !p.isDownhillSliding) {
-        p.stepDist += distStep;
-        const strideLen = isSprinting ? 7.6 : 6.4;
-        if (p.stepDist >= strideLen) {
-          p.stepDist -= strideLen;
-          p.footSide = -p.footSide;
-          const dv = DIRS[p.dir];
-          const px = p.x + -dv.fz * (p.footSide * 0.95);
-          const pz = p.z + dv.fx * (p.footSide * 0.95);
-
-          this.addFootprintAt(px, pz, p.visualYaw + p.footSide * 0.12);
-          this.audio.playFootstep(isSprinting);
-          this.spawnBurst(px, 0.3, pz, isSprinting ? '#f5b867' : '#bfa065', isSprinting ? 6 : 4);
-        }
-      }
-
-      if (p.prog >= 1.0) {
-        p.curR = p.nextR;
-        p.curC = p.nextC;
-        p.prog -= 1.0;
-
-        let chosenDir = p.dir;
-        let turned = false;
-
+      if (blockedAhead) {
+        // Auto-turn is OFF: stay cleanly stopped at the corner/wall until player manually turns ([Q]/[E]/[X])
         if (p.queuedTurn !== 0) {
           const cand = (p.dir + p.queuedTurn + 4) % 4;
           const cd = DIRS[cand];
           if (this.isWalkable(p.curR + cd.dr, p.curC + cd.dc)) {
-            chosenDir = cand;
+            p.dir = cand;
+            p.nextR = p.curR + cd.dr;
+            p.nextC = p.curC + cd.dc;
+            p.prog = 0;
             p.queuedTurn = 0;
             p.queuedTurnTimer = 0;
-            turned = true;
+            this.audio.playTurn();
+          } else {
+            p.curSpeed = 0;
+            p.prog = 0;
+            p.isMoving = false;
+          }
+        } else {
+          p.curSpeed = 0;
+          p.prog = 0;
+          p.isMoving = false;
+        }
+      } else {
+        p.curSpeed = THREE.MathUtils.lerp(p.curSpeed, targetSpeed, (wantsForward ? 11 : 14) * dt);
+        if (p.curSpeed < 0.25 && !wantsForward) p.curSpeed = 0;
+
+        const distStep = p.curSpeed * dt;
+        p.prog += distStep / TILE_SIZE;
+
+        if (p.isDownhillSliding && !p.isJumping) {
+          p.snowSprayTimer -= dt;
+          if (p.snowSprayTimer <= 0) {
+            p.snowSprayTimer = 0.09;
+            this.spawnBurst(p.x, 0.35, p.z, '#d9f6ff', 5);
           }
         }
 
-        if (!turned) {
-          const straight = DIRS[p.dir];
-          if (!this.isWalkable(p.curR + straight.dr, p.curC + straight.dc)) {
-            const leftDir = (p.dir + 3) % 4;
-            const rightDir = (p.dir + 1) % 4;
-            const canL = this.isWalkable(p.curR + DIRS[leftDir].dr, p.curC + DIRS[leftDir].dc);
-            const canR = this.isWalkable(p.curR + DIRS[rightDir].dr, p.curC + DIRS[rightDir].dc);
-            if (canL && !canR) {
-              chosenDir = leftDir;
-              turned = true;
-            } else if (canR && !canL) {
-              chosenDir = rightDir;
-              turned = true;
-            } else if (canL && canR) {
-              chosenDir = p.lateralPos > 0 ? rightDir : leftDir;
-              turned = true;
-            } else {
-              chosenDir = (p.dir + 2) % 4;
-              p.lateralPos = -p.lateralPos;
-              p.lateralVel = -p.lateralVel;
-              turned = true;
+        // GIANT BIGFOOT STEPS & TRACKABLE FOOTPRINT TRAIL
+        if (p.curSpeed > 2 && !p.isJumping && !p.isSliding && !p.isDownhillSliding) {
+          p.stepDist += distStep;
+          const strideLen = isSprinting ? 7.6 : 6.4;
+          if (p.stepDist >= strideLen) {
+            p.stepDist -= strideLen;
+            p.footSide = -p.footSide;
+            const dv = DIRS[p.dir];
+            const px = p.x + -dv.fz * (p.footSide * 0.95);
+            const pz = p.z + dv.fx * (p.footSide * 0.95);
+
+            this.addFootprintAt(px, pz, p.visualYaw + p.footSide * 0.12);
+            this.audio.playFootstep(isSprinting);
+            this.spawnBurst(px, 0.3, pz, isSprinting ? '#f5b867' : '#bfa065', isSprinting ? 6 : 4);
+          }
+        }
+
+        if (p.prog >= 1.0) {
+          p.curR = p.nextR;
+          p.curC = p.nextC;
+          p.prog -= 1.0;
+
+          if (p.queuedTurn !== 0) {
+            const cand = (p.dir + p.queuedTurn + 4) % 4;
+            const cd = DIRS[cand];
+            if (this.isWalkable(p.curR + cd.dr, p.curC + cd.dc)) {
+              p.dir = cand;
+              p.queuedTurn = 0;
+              p.queuedTurnTimer = 0;
+              this.audio.playTurn();
             }
           }
-        }
 
-        if (turned) {
-          p.dir = chosenDir;
-          this.audio.playTurn();
+          const nextStep = this.stepTile(p.curR, p.curC, p.dir);
+          p.nextR = nextStep.r;
+          p.nextC = nextStep.c;
+          // If the next tile straight ahead is blocked (wall/lake), stop cleanly at this tile (no auto-turn!)
+          if (p.nextR === p.curR && p.nextC === p.curC) {
+            p.prog = 0;
+            p.curSpeed = 0;
+          }
         }
-        const nextStep = this.stepTile(p.curR, p.curC, p.dir);
-        p.nextR = nextStep.r;
-        p.nextC = nextStep.c;
       }
 
       const dVec = DIRS[p.dir];
@@ -946,6 +955,10 @@ export class GameEngine {
     const item = fa.item;
     item.collected = true;
     if (fa.type === 'blueberry') {
+      if (item.mesh.userData.fullModel && item.mesh.userData.pickedModel) {
+        item.mesh.userData.fullModel.visible = false;
+        item.mesh.userData.pickedModel.visible = true;
+      }
       if (item.mesh.userData.berriesGroup) item.mesh.userData.berriesGroup.visible = false;
       if (item.mesh.userData.progressRing) item.mesh.userData.progressRing.visible = false;
       p.stamina = Math.min(p.maxStamina, p.stamina + 16);
@@ -954,6 +967,10 @@ export class GameEngine {
       this.spawnBurst(item.x, 1.8, item.z, '#5c9bff', 16);
       this.cb.onToast && this.cb.onToast('🫐 Picked Evergreen Blueberries! +16 Stamina!', 'good');
     } else if (fa.type === 'apple') {
+      if (item.mesh.userData.fullModel && item.mesh.userData.pickedModel) {
+        item.mesh.userData.fullModel.visible = false;
+        item.mesh.userData.pickedModel.visible = true;
+      }
       if (item.mesh.userData.applesGroup) item.mesh.userData.applesGroup.visible = false;
       if (item.mesh.userData.progressRing) item.mesh.userData.progressRing.visible = false;
       p.stamina = Math.min(p.maxStamina, p.stamina + 45);
@@ -988,7 +1005,13 @@ export class GameEngine {
 
         if (Math.hypot(p.x - item.x, p.z - item.z) < 3.6 && p.y < 3.9) {
           item.collected = true;
-          item.mesh.visible = false;
+          if (item.mesh.userData.fullModel && item.mesh.userData.pickedModel) {
+            item.mesh.userData.fullModel.visible = false;
+            item.mesh.userData.pickedModel.visible = true;
+            item.mesh.position.y = 0;
+          } else {
+            item.mesh.visible = false;
+          }
           this.stats.berriesCollected += 1;
           this.stats.combo += 1;
           this.stats.comboTimer = 2.5;
@@ -1753,6 +1776,9 @@ export class GameEngine {
           }
         : null,
       nearHideTree: !!p.nearHideSpot,
+      blockedAhead: p.curR === p.nextR && p.curC === p.nextC && !p.isHiding,
+      canTurnLeft: this.isWalkable(p.curR + DIRS[(p.dir + 3) % 4].dr, p.curC + DIRS[(p.dir + 3) % 4].dc),
+      canTurnRight: this.isWalkable(p.curR + DIRS[(p.dir + 1) % 4].dr, p.curC + DIRS[(p.dir + 1) % 4].dc),
       queuedTurn: p.queuedTurn,
       carriedBabies: p.carriedBabies.map((b) => b.species),
       maxFocus,

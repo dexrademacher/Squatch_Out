@@ -69,6 +69,33 @@
       "prompt": "Whimsical 3D Dr. Seuss stylized single oversized plump wild red raspberry berry collectible, classic conical raspberry shape made of tightly packed glossy round magenta-crimson berry bumps, topped with a cute curling star-shaped bright emerald green leafy crown and tiny stem, clean smooth hand-painted PBR game collectible prop"
     },
     {
+      "id": "pnw_apple_tree_picked",
+      "name": "Picked Washington Apple Tree (Stripped of Apples)",
+      "tier": 1,
+      "category": "forage",
+      "target_polycount": 11000,
+      "targetHeight": 9.8,
+      "prompt": "Whimsical 3D Dr. Seuss storybook deciduous woodland tree, curving striped brown-and-teal trunk with climbable crooked branches, lush bouncy purely green emerald leaf canopy with a few tiny empty woody twigs, foliage only, green leaves and brown wood only, bold stylized cartoon PBR game textures, isolated centered on bottom origin"
+    },
+    {
+      "id": "pnw_blueberry_bush_picked",
+      "name": "Picked Evergreen Blueberry Bush (Stripped of Berries)",
+      "tier": 1,
+      "category": "forage",
+      "target_polycount": 7500,
+      "targetHeight": 3.2,
+      "prompt": "Whimsical 3D Dr. Seuss Pacific Northwest wild green forest shrub bush growing naturally from dark mossy woodland soil and gnarled brown woody twigs, lush rounded mound of swirling purely green emerald and teal foliage leaves, plain leafy woodland hedge bush, green leaves and brown twigs only, stylized hand-painted PBR game asset"
+    },
+    {
+      "id": "pnw_raspberry_bramble_picked",
+      "name": "Picked Wild Raspberry Leafy Stem (Stripped of Berry)",
+      "tier": 1,
+      "category": "forage",
+      "target_polycount": 4500,
+      "targetHeight": 1.1,
+      "prompt": "Whimsical 3D Dr. Seuss stylized small green leafy woodland twig sprig, short curved brown-green thorny stem with three bright emerald green serrated leaves and a tiny green leaf bud at the tip, plain green foliage sprig, green leaves and brown stem only, clean hand-painted PBR game prop"
+    },
+    {
       "id": "douglas_fir_seuss",
       "name": "Twisted Dr. Seuss Coastal Douglas Fir",
       "tier": 2,
