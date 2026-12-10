@@ -28,5 +28,20 @@
     "url": "./assets/models/pnw_raspberry_bramble.glb",
     "targetHeight": 1.6,
     "category": "forage"
+  },
+  "pnw_apple_tree_picked": {
+    "url": "./assets/models/pnw_apple_tree_picked.glb",
+    "targetHeight": 9.8,
+    "category": "forage"
+  },
+  "pnw_blueberry_bush_picked": {
+    "url": "./assets/models/pnw_blueberry_bush_picked.glb",
+    "targetHeight": 3.2,
+    "category": "forage"
+  },
+  "pnw_raspberry_bramble_picked": {
+    "url": "./assets/models/pnw_raspberry_bramble_picked.glb",
+    "targetHeight": 1.1,
+    "category": "forage"
   }
 }
