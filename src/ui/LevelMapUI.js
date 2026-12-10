@@ -104,10 +104,10 @@ export class LevelMapUI {
         <button class="btn btn-wood" id="btn-map-back">← Title</button>
         <div class="map-title-group">
           <h2>🌲 Western Washington Adventure Map</h2>
-          <span class="map-subtitle">Explore 5 Pacific Northwest regions &amp; save 14 Endangered Washington Species!</span>
+          <span class="map-subtitle">Explore 7 Pacific Northwest regions &amp; save 20 Endangered Washington Species!</span>
         </div>
         <div class="map-topbar-right">
-          <label class="unlock-toggle" title="Unlock all 5 Washington regions for immediate play">
+          <label class="unlock-toggle" title="Unlock all 7 Washington regions for immediate play">
             <input type="checkbox" id="toggle-unlock-all" ${this.unlockAll ? 'checked' : ''} />
             <span>Unlock All</span>
           </label>

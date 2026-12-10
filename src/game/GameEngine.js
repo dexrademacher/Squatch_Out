@@ -1186,7 +1186,11 @@ export class GameEngine {
         p.stumbleTimer = Math.max(p.stumbleTimer, 0.25);
         this.audio.playCrowdGasp();
         this.spawnBurst(ped.x, 2.2, ped.z, '#ffe14d', 8);
-        this.cb.onToast && this.cb.onToast('☕ "THAT’S BIGFOOT!" Pedestrian gasped & drew nearby Hunters!', 'warn');
+        const msg =
+          this.level.biomeKey === 'sanjuan'
+            ? '⛴️ "BIGFOOT ON THE ISLAND!" Sightseer gasped & drew nearby Hunters!'
+            : '☕ "THAT’S BIGFOOT!" Pedestrian gasped & drew nearby Hunters!';
+        this.cb.onToast && this.cb.onToast(msg, 'warn');
 
         const alertPrint = this.addFootprintAt(p.x, p.z, p.visualYaw);
         for (const hu of this.hunters) {
@@ -1491,6 +1495,25 @@ export class GameEngine {
         prop.jeep.radarPivot.rotation.y += dt * 2.2;
       } else if (prop.type === 'spinY') {
         prop.mesh.rotation.z += dt * prop.speed;
+      } else if (prop.type === 'spinBeacon') {
+        prop.mesh.rotation.y += dt * prop.speed;
+      } else if (prop.type === 'orca') {
+        prop.angle += dt * prop.speed;
+        const arc = Math.sin(t * 1.45 + prop.phase);
+        const slope = Math.cos(t * 1.45 + prop.phase);
+        prop.mesh.position.x = Math.cos(prop.angle) * prop.orbitRadius;
+        prop.mesh.position.z = Math.sin(prop.angle) * prop.orbitRadius;
+        prop.mesh.position.y = -2.2 + arc * 5.8;
+        prop.mesh.rotation.y = prop.speed > 0 ? -prop.angle : -prop.angle + Math.PI;
+        prop.mesh.rotation.x = -slope * 0.42;
+      } else if (prop.type === 'steam') {
+        const p = (t * prop.speed + prop.phase) % 1.0;
+        prop.mesh.position.y = prop.baseY + p * 26;
+        prop.mesh.position.x = prop.baseX + Math.sin(t * 1.2 + prop.phase * 5) * 6 + p * 12;
+        prop.mesh.scale.setScalar(0.65 + p * 1.25);
+        if (prop.mesh.material) {
+          prop.mesh.material.opacity = Math.max(0.05, 0.78 * (1 - p));
+        }
       } else if (prop.type === 'monorail') {
         prop.angle += dt * prop.speed;
         prop.mesh.position.x = Math.cos(prop.angle) * prop.radius;

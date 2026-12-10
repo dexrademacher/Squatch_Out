@@ -83,9 +83,28 @@ static func create_animal_mesh(species: Dictionary, is_parent: bool = false) -> 
 	_add(root, pup, pup_m, Vector3(-0.20, 1.40, 0.65))
 	_add(root, pup, pup_m, Vector3(0.20, 1.40, 0.65))
 
-	if shape in ["owl", "seabird", "puffin", "lark", "ptarmigan"]:
+	if shape in ["owl", "seabird", "puffin", "lark", "ptarmigan", "plover"]:
 		var bk := CylinderMesh.new(); bk.top_radius = 0.02; bk.bottom_radius = 0.16; bk.height = 0.36
 		_add(root, bk, toon_mat(Color("#ff7b1c")), Vector3(0.0, 1.24, 0.64), Vector3(PI * 0.5, 0.0, 0.0))
+		if shape == "plover":
+			var collar := TorusMesh.new(); collar.inner_radius = 0.34; collar.outer_radius = 0.44
+			_add(root, collar, acc_mat, Vector3(0.0, 0.98, 0.12))
+	elif shape == "caribou":
+		var ant := CylinderMesh.new(); ant.top_radius = 0.04; ant.bottom_radius = 0.08; ant.height = 0.95
+		_add(root, ant, toon_mat(Color("#f2e6cf")), Vector3(-0.28, 1.98, 0.05), Vector3(0.0, 0.0, 0.35))
+		_add(root, ant, toon_mat(Color("#f2e6cf")), Vector3(0.28, 1.98, 0.05), Vector3(0.0, 0.0, -0.35))
+	elif shape == "squirrel":
+		var tail_b := SphereMesh.new(); tail_b.radius = 0.34; tail_b.height = 0.68
+		_add(root, tail_b, main_mat, Vector3(0.0, 1.05, -0.78))
+		var tail_t := SphereMesh.new(); tail_t.radius = 0.32; tail_t.height = 0.64
+		_add(root, tail_t, acc_mat, Vector3(0.0, 1.68, -0.58))
+	elif shape == "otter":
+		var ot_t := BoxMesh.new(); ot_t.size = Vector3(0.42, 0.18, 0.95)
+		_add(root, ot_t, main_mat, Vector3(0.0, 0.42, -0.84), Vector3(0.25, 0.0, 0.0))
+	elif shape == "wolverine":
+		var st := CapsuleMesh.new(); st.radius = 0.16; st.height = 0.85
+		_add(root, st, acc_mat, Vector3(-0.56, 0.68, 0.0), Vector3(PI * 0.5, 0.0, 0.0))
+		_add(root, st, acc_mat, Vector3(0.56, 0.68, 0.0), Vector3(PI * 0.5, 0.0, 0.0))
 	var ear := CylinderMesh.new(); ear.top_radius = 0.03; ear.bottom_radius = 0.18; ear.height = 0.50
 	_add(root, ear, main_mat, Vector3(-0.32, 1.84, 0.10), Vector3(0.0, 0.0, 0.22))
 	_add(root, ear, main_mat, Vector3(0.32, 1.84, 0.10), Vector3(0.0, 0.0, -0.22))
@@ -124,7 +143,7 @@ static func _create_seuss_evergreen(bark_mat: Material, stripe_mat: Material, ca
 			c_mesh.height = 3.5 - float(ti) * 0.4
 			var pos_y := cur.y - 3.6 + float(ti) * 2.3
 			_add(root, c_mesh, can_mat, Vector3(cur.x, pos_y, cur.z), Vector3(0.0, 0.0, sin(float(seed_val + ti)) * 0.08))
-			if biome_key == "rainier":
+			if biome_key == "rainier" or biome_key == "baker":
 				var sc_mesh := CylinderMesh.new()
 				sc_mesh.top_radius = 0.05
 				sc_mesh.bottom_radius = r_b * 0.7
@@ -228,7 +247,40 @@ static func _build_backdrop(world_root: Node3D, level: Dictionary, parsed: Dicti
 		var fst := BoxMesh.new(); fst.size = Vector3(10.4, 1.6, 24.4)
 		_add(ferry, fst, backdrop_mat(Color("#1c8c58")), Vector3(0.0, 3.0, 0.0))
 		bg.add_child(ferry)
-		anim_props.append({"type": "ferry", "node": ferry, "radius": 220.0, "angle": 0.4, "speed": 0.08})
+		anim_props.push_back({"type": "ferry", "node": ferry, "radius": 220.0, "angle": 0.4, "speed": 0.08})
+	elif biome == "sanjuan":
+		var bay_m := TorusMesh.new(); bay_m.inner_radius = 135.0; bay_m.outer_radius = 440.0
+		_add(bg, bay_m, unshaded_alpha(Color("#199ad6"), true), Vector3(0.0, -1.4, 0.0))
+		var lh := Node3D.new()
+		lh.position = Vector3(235.0, 0.0, -65.0)
+		bg.add_child(lh)
+		var ltw := CylinderMesh.new(); ltw.top_radius = 5.5; ltw.bottom_radius = 9.5; ltw.height = 50.0
+		_add(lh, ltw, backdrop_mat(Color("#fffdf5")), Vector3(0.0, 25.0, 0.0))
+		var lcap := CylinderMesh.new(); lcap.top_radius = 0.5; lcap.bottom_radius = 6.5; lcap.height = 9.0
+		_add(lh, lcap, backdrop_mat(Color("#e63946")), Vector3(0.0, 62.0, 0.0))
+		var beacon := Node3D.new()
+		beacon.position = Vector3(0.0, 56.0, 0.0)
+		lh.add_child(beacon)
+		var bm := CylinderMesh.new(); bm.top_radius = 12.0; bm.bottom_radius = 1.0; bm.height = 56.0
+		_add(beacon, bm, unshaded_alpha(Color("#fff49e", 0.34), true), Vector3(28.0, 0.0, 0.0), Vector3(0.0, 0.0, PI * 0.5))
+		anim_props.push_back({"type": "spin_beacon", "node": beacon, "speed": 1.15})
+
+		for oi in range(2):
+			var orca := Node3D.new()
+			var ob := CapsuleMesh.new(); ob.radius = 3.2; ob.height = 14.0
+			_add(orca, ob, backdrop_mat(Color("#141a21")), Vector3.ZERO, Vector3(PI * 0.5, 0.0, 0.0))
+			var df := CylinderMesh.new(); df.top_radius = 0.2; df.bottom_radius = 1.4; df.height = 6.5
+			_add(orca, df, backdrop_mat(Color("#141a21")), Vector3(0.0, 4.2, 0.0))
+			bg.add_child(orca)
+			anim_props.push_back({"type": "orca", "node": orca, "radius": 185.0 + float(oi) * 35.0, "angle": float(oi) * 2.1, "speed": 0.14 if oi == 0 else -0.11, "phase": float(oi) * 2.0})
+
+		var ferry := Node3D.new()
+		var fh := BoxMesh.new(); fh.size = Vector3(10.0, 4.5, 24.0)
+		_add(ferry, fh, backdrop_mat(Color("#ffffff")), Vector3(0.0, 2.5, 0.0))
+		var fst := BoxMesh.new(); fst.size = Vector3(10.4, 1.6, 24.4)
+		_add(ferry, fst, backdrop_mat(Color("#1c8c58")), Vector3(0.0, 3.0, 0.0))
+		bg.add_child(ferry)
+		anim_props.push_back({"type": "ferry", "node": ferry, "radius": 205.0, "angle": 0.7, "speed": 0.08})
 	elif biome == "olympic":
 		var pm := backdrop_mat(Color("#4a6b82"))
 		var sm := backdrop_mat(Color("#eff8ff"))
@@ -271,7 +323,17 @@ static func _build_backdrop(world_root: Node3D, level: Dictionary, parsed: Dicti
 		var cm := BoxMesh.new(); cm.size = Vector3(6.0, 5.0, 22.0)
 		_add(train, cm, backdrop_mat(Color("#ff6f2c")))
 		bg.add_child(train)
-		anim_props.append({"type": "monorail", "node": train, "radius": 215.0, "angle": 0.2, "speed": 0.24})
+		anim_props.push_back({"type": "monorail", "node": train, "radius": 215.0, "angle": 0.2, "speed": 0.24})
+	elif biome == "baker":
+		var b_cone := CylinderMesh.new(); b_cone.top_radius = 18.0; b_cone.bottom_radius = 132.0; b_cone.height = 96.0
+		_add(bg, b_cone, backdrop_mat(Color("#4a5f6e")), Vector3(240.0, 48.0, -120.0))
+		var b_cap := CylinderMesh.new(); b_cap.top_radius = 20.0; b_cap.bottom_radius = 76.0; b_cap.height = 54.0
+		_add(bg, b_cap, backdrop_mat(Color("#ffffff")), Vector3(240.0, 68.0, -120.0))
+		for si in range(5):
+			var puff := _add(bg, SphereMesh.new(), unshaded_alpha(Color(1.0, 1.0, 1.0, 0.78), true), Vector3(240.0, 94.0, -120.0), Vector3.ZERO, Vector3.ONE * 9.0)
+			anim_props.push_back({"type": "steam", "node": puff, "base_x": 240.0 + float(si - 2) * 3.0, "base_y": 94.0, "phase": float(si) / 5.0, "speed": 0.22})
+		var shk := CylinderMesh.new(); shk.top_radius = 1.0; shk.bottom_radius = 42.0; shk.height = 92.0
+		_add(bg, shk, backdrop_mat(Color("#5a6b78")), Vector3(165.0, 46.0, -245.0), Vector3(0.0, 0.0, 0.08))
 	elif biome == "rainier":
 		var main_cone := CylinderMesh.new(); main_cone.top_radius = 12.0; main_cone.bottom_radius = 170.0; main_cone.height = 220.0
 		_add(bg, main_cone, backdrop_mat(Color("#6a8296")), Vector3(0.0, 108.0, -305.0))

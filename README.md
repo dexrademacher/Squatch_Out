@@ -6,17 +6,19 @@ A whimsical **3D Dr. Seuss** Pacific Northwest fusion of **Trail Runner × Walle
 
 ## ✨ Features
 
-- **5 Western Washington Biomes with Developed 3D Horizons:**
+- **7 Western Washington Biomes with Developed 3D Horizons:**
   1. **Chuckanut Mountains:** Sandstone coastal ridges, Bellingham Bay, San Juan Islands & gliding Puget Sound ferries.
-  2. **Olympic Rainforest:** Moss-draped Hoh Sitka Spruces, Sword Ferns & towering snow-capped Olympic Mountains.
-  3. **The Enchantments:** Granite spires, golden Subalpine Larches & shimmering **Alpine Lakes (`~`)** where hunters spot you straight across the water!
+  2. **San Juan Islands:** Swirling Salish Sea coves (`~`), **Lime Kiln Lighthouse** with spinning beacon, **3 leaping Orcas**, driftwood boardwalks & island tourists!
+  3. **Olympic Rainforest:** Moss-draped Hoh Sitka Spruces, Sword Ferns & towering snow-capped Olympic Mountains.
   4. **Seattle:** Crooked Dr. Seuss **Space Needle**, elevated looping **Monorail**, distant Rainier skyline & bustling coffee-sipping sidewalk **Crowds**!
-  5. **Mount Rainier:** Falling snow, glacier peak massif, **uphill slowdowns** & **unstoppable downhill snow slides**!
+  5. **Mount Baker Wilderness:** Steaming **Mount Baker** volcano crater plumes, jagged **Mount Shuksan** spire, **Picture Lake (`~`)** cross-water hunter sightlines, **glacier snow slides**, and falling snow!
+  6. **The Enchantments:** Granite spires, golden Subalpine Larches & shimmering **Alpine Lakes (`~`)** where 3 hunters spot you straight across the water!
+  7. **Mount Rainier:** Falling snow, glacier peak massif, **uphill slowdowns** & **unstoppable downhill snow slides**!
 - **PNW Foraging & Dedicated Animations:**
   - **Wild Pacific Raspberries (`.`)** — Instant **Quick-Swipe** animation (`+4` Stamina).
   - **Wild Evergreen Blueberries (`U`)** — Timed **`0.85s` Picking** animation (`+16` Stamina).
   - **Washington Apple Trees (`A`)** — Timed **`1.60s` Tree-Climbing & Shake** (`+45` Stamina & Speed Boost; press `Space`/`Shift` to abort!).
-- **14 Endangered Washington State Animals to Rescue:** Save and reunite **Marbled Murrelet**, **Tufted Puffin**, **Northern Spotted Owl**, **Pacific Fisher**, **Oregon Spotted Frog**, **Western Pond Turtle**, **Gray Wolf**, **Taylor's Checkerspot Butterfly**, **Pygmy Rabbit**, **Streaked Horned Lark**, **Cascade Red Fox**, **Mt. Rainier White-Tailed Ptarmigan**, **Canada Lynx**, and **Grizzly Bear**!
+- **20 Endangered Washington State Animals to Rescue:** Save and reunite **Marbled Murrelet**, **Tufted Puffin**, **Island Marble Butterfly**, **Northern Sea Otter**, **Western Snowy Plover**, **Northern Spotted Owl**, **Pacific Fisher**, **Taylor's Checkerspot Butterfly**, **Pygmy Rabbit**, **Streaked Horned Lark**, **North American Wolverine**, **Woodland Caribou**, **Western Gray Squirrel**, **Oregon Spotted Frog**, **Western Pond Turtle**, **Gray Wolf**, **Cascade Red Fox**, **Mt. Rainier White-Tailed Ptarmigan**, **Canada Lynx**, and **Grizzly Bear**!
 - **Controls:**
   - `W` / `↑` (Hold) — Bound Forward (`Shift` for Bigfoot Sprint)
   - `A` / `D` or `←` / `→` (Hold) — Smooth Continuous Left/Right Trail Sliding

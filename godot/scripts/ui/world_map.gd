@@ -1,5 +1,5 @@
 extends Control
-## Angry Birds-Style Progressive 6-Biome World Map for Squatch Out! in Godot 4.
+## Angry Birds-Style Progressive 7-Biome World Map for Squatch Out! in Godot 4.
 ## Interactive wooden stump stage nodes placed across the illustrated Dr. Seuss map,
 ## complete with 1-3 golden stars, lock badges, Henry's frontier pin, Unlock All toggle,
 ## and Stage Preview sidebar!
@@ -54,7 +54,7 @@ func _build_ui() -> void:
 	top_hb.add_child(back_btn)
 
 	var title := Label.new()
-	title.text = "🌲 Western Washington Adventure Map — Save 14 Endangered Species!"
+	title.text = "🌲 Western Washington Adventure Map — 7 Regions & 20 Endangered Species!"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 21)
@@ -109,9 +109,9 @@ func _build_ui() -> void:
 		var btn := Button.new()
 		btn.anchor_left = pos.x; btn.anchor_right = pos.x
 		btn.anchor_top = pos.y; btn.anchor_bottom = pos.y
-		btn.offset_left = -64; btn.offset_right = 64
-		btn.offset_top = -42; btn.offset_bottom = 42
-		btn.add_theme_font_size_override("font_size", 13)
+		btn.offset_left = -56; btn.offset_right = 56
+		btn.offset_top = -38; btn.offset_bottom = 38
+		btn.add_theme_font_size_override("font_size", 12)
 		var lvl_id: int = int(lvl["id"])
 		btn.pressed.connect(func():
 			AudioSFX.play_click()

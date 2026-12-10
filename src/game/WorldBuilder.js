@@ -171,7 +171,23 @@ function createTrailTexture(trailHex, borderHex, biomeKey) {
     ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
     ctx.fillRect(24, 16, 48, 22);
     ctx.fillRect(184, 144, 48, 22);
-  } else if (biomeKey === 'rainier') {
+  } else if (biomeKey === 'sanjuan') {
+    // Sun-bleached driftwood boardwalk planks + tiny warm sand/shell speckles
+    ctx.strokeStyle = 'rgba(110, 76, 38, 0.25)';
+    ctx.lineWidth = 3;
+    for (let y = 0; y < 256; y += 32) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(256, y);
+      ctx.stroke();
+    }
+    for (let i = 0; i < 80; i++) {
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 250, 235, 0.42)' : 'rgba(90, 185, 195, 0.22)';
+      ctx.beginPath();
+      ctx.arc(Math.random() * 256, Math.random() * 256, 1.8 + Math.random() * 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (biomeKey === 'rainier' || biomeKey === 'baker') {
     // Crisp snow-packed alpine trail + ice crystals
     ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
     for (let i = 0; i < 100; i++) {
@@ -1146,7 +1162,7 @@ export function createAnimalModel(species, isParent = false) {
   pR.position.x = 0.19;
   group.add(eL, eR, pL, pR);
 
-  if (shape === 'owl' || shape === 'seabird' || shape === 'puffin' || shape === 'lark' || shape === 'ptarmigan') {
+  if (shape === 'owl' || shape === 'seabird' || shape === 'puffin' || shape === 'lark' || shape === 'ptarmigan' || shape === 'plover') {
     const beakCol = shape === 'puffin' ? '#ff6f1a' : '#ffaa2b';
     const beak = new THREE.Mesh(new THREE.ConeGeometry(shape === 'puffin' ? 0.22 : 0.12, shape === 'puffin' ? 0.42 : 0.28, 4), toonMat(beakCol));
     beak.rotation.x = Math.PI / 2;
@@ -1164,6 +1180,12 @@ export function createAnimalModel(species, isParent = false) {
     const wingR = wingL.clone();
     wingR.position.x = 0.66;
     group.add(beak, tuftL, tuftR, wingL, wingR);
+    if (shape === 'plover') {
+      const collar = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.08, 6, 14), accMat);
+      collar.rotation.x = Math.PI / 2;
+      collar.position.set(0, 0.98, 0.12);
+      group.add(collar);
+    }
   } else if (shape === 'rabbit') {
     const earGeo = new THREE.CapsuleGeometry(0.12, 0.54, 4, 6);
     const earL = new THREE.Mesh(earGeo, mainMat);
@@ -1192,6 +1214,69 @@ export function createAnimalModel(species, isParent = false) {
     const tailTip = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), accMat);
     tailTip.position.set(0, 1.12, -1.12);
     group.add(earL, earR, snout, tail, tailTip);
+  } else if (shape === 'otter') {
+    const earGeo = new THREE.SphereGeometry(0.14, 8, 8);
+    const earL = new THREE.Mesh(earGeo, mainMat);
+    earL.position.set(-0.34, 1.56, 0.1);
+    const earR = earL.clone();
+    earR.position.x = 0.34;
+    const cheekL = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 8), accMat);
+    cheekL.position.set(-0.16, 1.18, 0.52);
+    const cheekR = cheekL.clone();
+    cheekR.position.x = 0.16;
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.18, 0.95), mainMat);
+    tail.position.set(0, 0.42, -0.86);
+    tail.rotation.x = 0.25;
+    group.add(earL, earR, cheekL, cheekR, tail);
+  } else if (shape === 'wolverine') {
+    const earGeo = new THREE.SphereGeometry(0.18, 8, 8);
+    const earL = new THREE.Mesh(earGeo, mainMat);
+    earL.position.set(-0.32, 1.68, 0.1);
+    const earR = earL.clone();
+    earR.position.x = 0.32;
+    const stripeGeo = new THREE.CapsuleGeometry(0.18, 0.82, 6, 8);
+    const stL = new THREE.Mesh(stripeGeo, accMat);
+    stL.rotation.x = Math.PI / 2;
+    stL.position.set(-0.56, 0.68, -0.04);
+    const stR = stL.clone();
+    stR.position.x = 0.56;
+    const snout = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), accMat);
+    snout.position.set(0, 1.2, 0.56);
+    const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.52, 6, 8), mainMat);
+    tail.position.set(0, 0.58, -0.78);
+    tail.rotation.x = -0.35;
+    group.add(earL, earR, stL, stR, snout, tail);
+  } else if (shape === 'caribou') {
+    const ruff = new THREE.Mesh(new THREE.SphereGeometry(0.48, 10, 8), accMat);
+    ruff.position.set(0, 0.92, 0.34);
+    const antMat = toonMat('#f2e6cf');
+    for (const side of [-1, 1]) {
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.88, 6), antMat);
+      stem.position.set(side * 0.26, 2.02, 0.05);
+      stem.rotation.z = side * -0.35;
+      stem.rotation.x = -0.18;
+      const prong = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.48, 6), antMat);
+      prong.position.set(side * 0.36, 2.25, 0.24);
+      prong.rotation.x = 0.55;
+      group.add(stem, prong);
+    }
+    group.add(ruff);
+  } else if (shape === 'squirrel') {
+    const earGeo = new THREE.ConeGeometry(0.12, 0.36, 5);
+    const earL = new THREE.Mesh(earGeo, mainMat);
+    earL.position.set(-0.22, 1.82, 0.08);
+    const earR = earL.clone();
+    earR.position.x = 0.22;
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0.45, -0.58),
+      new THREE.Vector3(0, 1.05, -1.05),
+      new THREE.Vector3(0, 1.75, -0.82),
+      new THREE.Vector3(0, 2.05, -0.38),
+    ]);
+    const bigTail = new THREE.Mesh(new THREE.TubeGeometry(curve, 12, 0.28, 8, false), mainMat);
+    const tailTip = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 8), accMat);
+    tailTip.position.set(0, 2.05, -0.36);
+    group.add(earL, earR, bigTail, tailTip);
   } else if (shape === 'lynx') {
     const earL = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.5, 5), mainMat);
     earL.position.set(-0.3, 1.82, 0.1);
@@ -1265,7 +1350,7 @@ function createSeussEvergreen(barkMat, canopyColors, seed, options = {}) {
       cone.castShadow = true;
       group.add(cone);
 
-      if (biomeKey === 'rainier') {
+      if (biomeKey === 'rainier' || biomeKey === 'baker') {
         const snowCap = new THREE.Mesh(new THREE.ConeGeometry(coneR * 0.72, coneH * 0.48, 9), toonMat('#eef8ff'));
         snowCap.position.set(pt.x, pt.y + coneH * 0.28 + 0.5, pt.z);
         group.add(snowCap);
@@ -1664,6 +1749,108 @@ function buildLevelBackdrop(worldGroup, level, parsed, animatedProps) {
     addMountainRing(16, 290, 42, 74, '#2d7a47', '#67b863', false);
     createFerry(215, 0.4, 0.08);
     createFerry(265, 3.6, -0.06);
+  } else if (biome === 'sanjuan') {
+    const sea = new THREE.Mesh(
+      new THREE.RingGeometry(130, 560, 48),
+      new THREE.MeshBasicMaterial({ color: '#199ad6', fog: false, side: THREE.DoubleSide })
+    );
+    sea.rotation.x = -Math.PI / 2;
+    sea.position.y = -1.2;
+    backdropGroup.add(sea);
+
+    // 10 lush emerald San Juan islands & dark basalt sea stacks
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2 + 0.25;
+      const dist = 225 + (i % 3) * 38;
+      const isl = new THREE.Mesh(new THREE.SphereGeometry(24 + (i % 3) * 10, 10, 8), backdropMat(i % 2 === 0 ? '#2b9454' : '#32ad66'));
+      isl.scale.set(1.55, 0.48, 1.15);
+      isl.position.set(Math.cos(a) * dist, 1.0, Math.sin(a) * dist);
+      backdropGroup.add(isl);
+      if (i % 3 === 0) {
+        const stack = new THREE.Mesh(new THREE.ConeGeometry(8, 28, 6), backdropMat('#4a545e'));
+        stack.position.set(Math.cos(a) * (dist - 18), 12, Math.sin(a) * (dist - 18));
+        backdropGroup.add(stack);
+      }
+    }
+
+    // Distant Olympic & Cascade outer silhouette ridges
+    addMountainRing(14, 345, 34, 58, '#4f7a8f', '#eef7ff', true);
+
+    // Iconic Dr. Seuss Lime Kiln Lighthouse framed prominently in camera sky view
+    const lh = new THREE.Group();
+    lh.position.set(235, 0, -65);
+    const lWhite = backdropMat('#fffdf5');
+    const lRed = backdropMat('#e63946');
+    const lIsland = new THREE.Mesh(new THREE.CylinderGeometry(19, 25, 10, 10), backdropMat('#2e8f52'));
+    lIsland.position.y = 4;
+    const baseSec = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 9.6, 20, 12), lWhite);
+    baseSec.position.y = 18;
+    const stripe1 = new THREE.Mesh(new THREE.CylinderGeometry(6.3, 7.2, 12, 12), lRed);
+    stripe1.position.y = 34;
+    const midSec = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 6.3, 14, 12), lWhite);
+    midSec.position.y = 47;
+    const gallery = new THREE.Mesh(new THREE.CylinderGeometry(8.2, 6.0, 3.2, 14), backdropMat('#1d2d3a'));
+    gallery.position.y = 55;
+    const lanternGlass = new THREE.Mesh(
+      new THREE.CylinderGeometry(5.0, 5.0, 7.5, 14),
+      new THREE.MeshBasicMaterial({ color: '#ffea70', fog: false })
+    );
+    lanternGlass.position.y = 60.5;
+    const roofDome = new THREE.Mesh(new THREE.ConeGeometry(6.4, 8.5, 14), lRed);
+    roofDome.position.y = 68;
+
+    const beamPivot = new THREE.Group();
+    beamPivot.position.y = 60.5;
+    const beamMat = new THREE.MeshBasicMaterial({
+      color: '#fff49e',
+      transparent: true,
+      opacity: 0.34,
+      fog: false,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const beam1 = new THREE.Mesh(new THREE.ConeGeometry(13, 62, 14, 1, true), beamMat);
+    beam1.rotation.z = Math.PI / 2;
+    beam1.position.x = 31;
+    const beam2 = beam1.clone();
+    beam2.rotation.z = -Math.PI / 2;
+    beam2.position.x = -31;
+    beamPivot.add(beam1, beam2);
+
+    lh.add(lIsland, baseSec, stripe1, midSec, gallery, lanternGlass, roofDome, beamPivot);
+    backdropGroup.add(lh);
+    animatedProps.push({ type: 'spinBeacon', mesh: beamPivot, speed: 1.15 });
+
+    // 3 Animated Breaching Salish Sea Orcas!
+    function createOrca(orbitRadius, angle, speed, phase) {
+      const orca = new THREE.Group();
+      const blk = backdropMat('#141a21');
+      const wht = new THREE.MeshBasicMaterial({ color: '#ffffff', fog: false });
+      const body = new THREE.Mesh(new THREE.CapsuleGeometry(3.2, 9.5, 6, 10), blk);
+      body.rotation.x = Math.PI / 2;
+      const dorsal = new THREE.Mesh(new THREE.ConeGeometry(1.3, 6.8, 5), blk);
+      dorsal.position.set(0, 4.4, -0.6);
+      dorsal.rotation.x = -0.25;
+      const fluke = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.6, 2.8), blk);
+      fluke.position.set(0, 0.2, -6.4);
+      const patchL = new THREE.Mesh(new THREE.SphereGeometry(1.15, 8, 6), wht);
+      patchL.scale.set(0.35, 0.6, 1.35);
+      patchL.position.set(-2.5, 1.2, 3.2);
+      const patchR = patchL.clone();
+      patchR.position.x = 2.5;
+      const belly = new THREE.Mesh(new THREE.SphereGeometry(2.6, 8, 6), wht);
+      belly.scale.set(0.85, 0.5, 2.2);
+      belly.position.set(0, -1.7, 0.4);
+      orca.add(body, dorsal, fluke, patchL, patchR, belly);
+      backdropGroup.add(orca);
+      animatedProps.push({ type: 'orca', mesh: orca, orbitRadius, angle, speed, phase });
+    }
+    createOrca(185, -0.38, 0.14, 0.0);
+    createOrca(220, 0.28, -0.11, 2.1);
+    createOrca(250, 2.6, 0.12, 4.2);
+
+    createFerry(205, 0.7, 0.08);
+    createFerry(270, 3.8, -0.06);
   } else if (biome === 'olympic') {
     addMountainRing(18, 285, 52, 92, '#476b85', '#f2f9ff', true);
     addMountainRing(14, 220, 32, 48, '#1d5935', '#349454', false);
@@ -1815,6 +2002,55 @@ function buildLevelBackdrop(worldGroup, level, parsed, animatedProps) {
     train.position.y = 29;
     backdropGroup.add(train);
     animatedProps.push({ type: 'monorail', mesh: train, radius: monoRadius, angle: 0.2, speed: 0.24 });
+  } else if (biome === 'baker') {
+    const darkRock = backdropMat('#4a5f6e');
+    const snowMat = backdropMat('#ffffff');
+    const glacierIce = backdropMat('#cbefff');
+
+    // Steaming Mount Baker (Koma Kulshan) volcano massif framed East-Northeast in camera sky view
+    const baker = new THREE.Group();
+    baker.position.set(240, -4, -120);
+    const cone = new THREE.Mesh(new THREE.CylinderGeometry(18, 128, 92, 10), darkRock);
+    cone.position.y = 46;
+    const snowCap = new THREE.Mesh(new THREE.CylinderGeometry(20, 74, 52, 10), snowMat);
+    snowCap.position.y = 66;
+    const craterRim = new THREE.Mesh(new THREE.TorusGeometry(20, 3.2, 8, 16), glacierIce);
+    craterRim.rotation.x = Math.PI / 2;
+    craterRim.position.y = 92;
+    baker.add(cone, snowCap, craterRim);
+    backdropGroup.add(baker);
+
+    // 5 animated Sherman Crater steam puffs drifting upward from the volcano caldera
+    for (let i = 0; i < 5; i++) {
+      const pMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.78, fog: false });
+      const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(9.5 + (i % 2) * 3, 1), pMat);
+      puff.position.set(240 + (i - 2) * 3, 92, -120 + (i % 2) * 4);
+      backdropGroup.add(puff);
+      animatedProps.push({
+        type: 'steam',
+        mesh: puff,
+        baseX: 240 + (i - 2) * 3,
+        baseY: 92,
+        phase: i / 5,
+        speed: 0.22,
+      });
+    }
+
+    // Dramatic Twin-Pronged Mount Shuksan Spire & Hanging Curtis Glacier
+    const shuksan = new THREE.Group();
+    shuksan.position.set(165, -4, -245);
+    const spire1 = new THREE.Mesh(new THREE.ConeGeometry(42, 92, 5), backdropMat('#5a6b78'));
+    spire1.position.y = 46;
+    spire1.rotation.z = 0.08;
+    const spire2 = new THREE.Mesh(new THREE.ConeGeometry(28, 72, 5), darkRock);
+    spire2.position.set(28, 36, 12);
+    spire2.rotation.z = -0.1;
+    const curtisShelf = new THREE.Mesh(new THREE.ConeGeometry(34, 28, 6), snowMat);
+    curtisShelf.position.set(0, 62, 10);
+    shuksan.add(spire1, spire2, curtisShelf);
+    backdropGroup.add(shuksan);
+
+    addMountainRing(16, 290, 46, 82, '#416375', '#eef8ff', true);
   } else if (biome === 'rainier') {
     const peakMat = backdropMat('#6a8296');
     const snowMat = backdropMat('#ffffff');
@@ -1837,30 +2073,31 @@ function buildLevelBackdrop(worldGroup, level, parsed, animatedProps) {
     backdropGroup.add(massif);
 
     addMountainRing(16, 285, 48, 82, '#536d82', '#eef7ff', true);
+  }
 
-    if (level.snowfall) {
-      const snowFlakes = [];
-      const flakeGeo = new THREE.OctahedronGeometry(0.32, 0);
-      const flakeMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.85 });
-      const snowGroup = new THREE.Group();
-      worldGroup.add(snowGroup);
-      for (let i = 0; i < 180; i++) {
-        const fl = new THREE.Mesh(flakeGeo, flakeMat);
-        fl.position.set(
-          Math.random() * parsed.cols * TILE_SIZE,
-          2 + Math.random() * 44,
-          Math.random() * parsed.rows * TILE_SIZE
-        );
-        snowGroup.add(fl);
-        snowFlakes.push({ mesh: fl, speed: 6 + Math.random() * 6, drift: Math.random() * 6 });
-      }
-      animatedProps.push({
-        type: 'snow',
-        flakes: snowFlakes,
-        maxW: parsed.cols * TILE_SIZE,
-        maxH: parsed.rows * TILE_SIZE,
-      });
+  // Shared snowfall generator for snowy high-Cascade biomes (Mount Baker & Mount Rainier!)
+  if (level.snowfall) {
+    const snowFlakes = [];
+    const flakeGeo = new THREE.OctahedronGeometry(0.32, 0);
+    const flakeMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.85 });
+    const snowGroup = new THREE.Group();
+    worldGroup.add(snowGroup);
+    for (let i = 0; i < 180; i++) {
+      const fl = new THREE.Mesh(flakeGeo, flakeMat);
+      fl.position.set(
+        Math.random() * parsed.cols * TILE_SIZE,
+        2 + Math.random() * 44,
+        Math.random() * parsed.rows * TILE_SIZE
+      );
+      snowGroup.add(fl);
+      snowFlakes.push({ mesh: fl, speed: 6 + Math.random() * 6, drift: Math.random() * 6 });
     }
+    animatedProps.push({
+      type: 'snow',
+      flakes: snowFlakes,
+      maxW: parsed.cols * TILE_SIZE,
+      maxH: parsed.rows * TILE_SIZE,
+    });
   }
 }
 

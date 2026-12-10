@@ -744,11 +744,27 @@ func _update_props(dt: float) -> void:
 			var sc := (1.15 + sin(elapsed * 9.0) * 0.1) if is_near else (0.95 + sin(elapsed * 3.0) * 0.05)
 			(spot["ring"] as Node3D).scale = Vector3(sc, 1.0, sc)
 	for ap in world.get("anim_props", []):
-		if ap["type"] == "monorail" or ap["type"] == "ferry":
+		var typ: String = ap["type"]
+		if typ == "monorail" or typ == "ferry":
 			ap["angle"] = float(ap["angle"]) + float(ap["speed"]) * dt
 			var a := float(ap["angle"]); var rad := float(ap["radius"])
 			var n: Node3D = ap["node"]
 			n.position.x = cos(a) * rad; n.position.z = sin(a) * rad; n.rotation.y = -a
+		elif typ == "spin_beacon":
+			(ap["node"] as Node3D).rotation.y += float(ap["speed"]) * dt
+		elif typ == "orca":
+			ap["angle"] = float(ap["angle"]) + float(ap["speed"]) * dt
+			var a := float(ap["angle"]); var rad := float(ap["radius"]); var ph := float(ap["phase"])
+			var n: Node3D = ap["node"]
+			n.position = Vector3(cos(a) * rad, -2.0 + sin(elapsed * 1.45 + ph) * 5.6, sin(a) * rad)
+			n.rotation.y = -a if float(ap["speed"]) > 0.0 else -a + PI
+		elif typ == "steam":
+			var p := fmod(elapsed * float(ap["speed"]) + float(ap["phase"]), 1.0)
+			var n: Node3D = ap["node"]
+			n.position.y = float(ap["base_y"]) + p * 26.0
+			n.position.x = float(ap["base_x"]) + sin(elapsed * 1.2 + float(ap["phase"]) * 5.0) * 6.0 + p * 12.0
+			var scl := 7.0 + p * 11.0
+			n.scale = Vector3(scl, scl, scl)
 
 func _update_camera(dt: float) -> void:
 	var is_sprinting := Input.is_action_pressed("sprint") and is_moving and not is_hiding and winded_timer <= 0.0 and stamina > 1.0
