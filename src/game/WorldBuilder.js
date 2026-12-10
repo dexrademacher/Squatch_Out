@@ -1078,6 +1078,8 @@ export function createEscapeJeep() {
   const group = new THREE.Group();
   const customJeep = hasMeshyModel('escape_jeep') ? instantiateMeshyModel('escape_jeep', 4.4) : null;
   if (customJeep) {
+    // Meshy jeep mesh faces -X; rotate +90° around Y so front hood aligns with +Z forward
+    customJeep.group.rotation.y = Math.PI / 2;
     group.add(customJeep.group);
     const radarPivot = new THREE.Group();
     radarPivot.position.set(0, 4.4, 0.5);

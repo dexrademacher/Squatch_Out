@@ -61,8 +61,15 @@ async function loadState() {
   }
 }
 
+let ioQueue = Promise.resolve();
+function serializeIO(fn) {
+  const next = ioQueue.then(fn, fn);
+  ioQueue = next.catch(() => {});
+  return next;
+}
+
 async function saveState(state) {
-  await writeFile(STATE_PATH, JSON.stringify(state, null, 2));
+  return serializeIO(() => writeFile(STATE_PATH, JSON.stringify(state, null, 2)));
 }
 
 async function meshyCall(endpoint, apiKey, init = {}) {
@@ -97,7 +104,8 @@ async function generateOneAsset(asset, defaults, apiKey, state, force) {
     return { id: asset.id, status: 'skipped' };
   }
 
-  let taskId = state[asset.id]?.taskId;
+  const prev = state[asset.id];
+  let taskId = prev && !['FAILED', 'CANCELED'].includes(prev.status) ? prev.taskId : null;
   let retryAfter = 6;
 
   if (!taskId || force) {
@@ -135,7 +143,15 @@ async function generateOneAsset(asset, defaults, apiKey, state, force) {
     const res = await meshyCall(`/tasks/${taskId}`, apiKey);
     task = res.body;
     retryAfter = res.retryAfter;
-    state[asset.id] = { taskId, status: task.status, progress: task.progress };
+    state[asset.id] = {
+      ...(state[asset.id] || {}),
+      taskId,
+      status: task.status,
+      progress: task.progress,
+      consumedCredits: task.consumed_credits,
+      faceCount: task.output?.face_count ?? null,
+      thumbnailUrl: task.output?.thumbnail_url || task.thumbnail_url || null,
+    };
     await saveState(state);
     process.stdout.write(`  [${asset.id}] ${task.status} ${task.progress ?? 0}%\n`);
     if (['SUCCEEDED', 'FAILED', 'CANCELED'].includes(task.status)) break;
@@ -146,17 +162,27 @@ async function generateOneAsset(asset, defaults, apiKey, state, force) {
   }
 
   let glbUrl = task.output?.model_urls?.glb || task.model_urls?.glb;
+  let rigged = false;
 
   // Optional auto-rigging step for humanoid characters
   if (asset.rig) {
     try {
-      console.log(`  [RIG] Submitting humanoid auto-rig for ${asset.id}...`);
-      const rigCreate = await meshyCall('/rigging', apiKey, {
-        method: 'POST',
-        body: JSON.stringify({ input_task_id: taskId, height_meters: asset.targetHeight || 1.8 }),
-      });
-      const rigId = rigCreate.body.id || rigCreate.body.result;
-      let rigRetry = rigCreate.retryAfter;
+      let rigId = !force && state[asset.id]?.rigStatus !== 'FAILED' ? state[asset.id]?.rigId : null;
+      let rigRetry = 6;
+      if (!rigId) {
+        console.log(`  [RIG] Submitting humanoid auto-rig for ${asset.id}...`);
+        const rigCreate = await meshyCall('/rigging', apiKey, {
+          method: 'POST',
+          body: JSON.stringify({ input_task_id: taskId, height_meters: asset.targetHeight || 1.8 }),
+        });
+        rigId = rigCreate.body.id || rigCreate.body.result;
+        rigRetry = rigCreate.retryAfter;
+        state[asset.id] = { ...(state[asset.id] || {}), rigId, rigStatus: rigCreate.body.status };
+        await saveState(state);
+      } else {
+        console.log(`  [RIG RESUME] Polling existing rig task ${rigId} for ${asset.id}...`);
+      }
+
       let rigTask;
       const rigDeadline = Date.now() + 15 * 60 * 1000;
       while (Date.now() < rigDeadline) {
@@ -164,16 +190,33 @@ async function generateOneAsset(asset, defaults, apiKey, state, force) {
         const rRes = await meshyCall(`/tasks/${rigId}`, apiKey);
         rigTask = rRes.body;
         rigRetry = rRes.retryAfter;
+        state[asset.id] = {
+          ...(state[asset.id] || {}),
+          rigId,
+          rigStatus: rigTask.status,
+          rigCredits: rigTask.consumed_credits,
+        };
+        await saveState(state);
         process.stdout.write(`  [${asset.id}:rig] ${rigTask.status} ${rigTask.progress ?? 0}%\n`);
         if (['SUCCEEDED', 'FAILED', 'CANCELED'].includes(rigTask.status)) break;
       }
-      const riggedUrl =
-        rigTask?.output?.basic_animations?.running_glb_url ||
-        rigTask?.output?.basic_animations?.walking_glb_url ||
-        rigTask?.output?.rigged_character_glb_url;
+
+      const preferWalking = asset.preferredAnimation === 'walking' || asset.id === 'seattle_pedestrian';
+      const riggedUrl = preferWalking
+        ? rigTask?.output?.basic_animations?.walking_glb_url ||
+          rigTask?.output?.basic_animations?.running_glb_url ||
+          rigTask?.output?.rigged_character_glb_url
+        : rigTask?.output?.basic_animations?.running_glb_url ||
+          rigTask?.output?.basic_animations?.walking_glb_url ||
+          rigTask?.output?.rigged_character_glb_url;
       if (rigTask?.status === 'SUCCEEDED' && riggedUrl) {
         glbUrl = riggedUrl;
-        console.log(`  [RIG] Using rigged GLB for ${asset.id}!`);
+        rigged = true;
+        console.log(`  [RIG] Using ${preferWalking ? 'walking' : 'running'} rigged GLB for ${asset.id}!`);
+      } else if (rigTask?.status !== 'SUCCEEDED') {
+        console.warn(
+          `  [RIG WARN] Auto-rig did not succeed for ${asset.id} (${rigTask?.status}: ${rigTask?.task_error?.message || 'unknown'}); using static GLB.`
+        );
       }
     } catch (rigErr) {
       console.warn(`  [RIG WARN] Auto-rig skipped for ${asset.id} (${rigErr.message}); using static GLB.`);
@@ -195,24 +238,33 @@ async function generateOneAsset(asset, defaults, apiKey, state, force) {
   // Update manifest catalog index for browser runtime auto-discovery
   await rebuildInstalledIndex();
 
-  console.log(`[SAVED] ${asset.id}.glb (${(buf.length / 1024).toFixed(1)} KB) -> public/ & godot/`);
-  return { id: asset.id, status: 'saved', bytes: buf.length };
+  console.log(`[SAVED] ${asset.id}.glb (${(buf.length / 1024).toFixed(1)} KB${rigged ? ', rigged' : ''}) -> public/ & godot/`);
+  return {
+    id: asset.id,
+    status: 'saved',
+    bytes: buf.length,
+    rigged,
+    faceCount: task.output?.face_count ?? null,
+    credits: (task.consumed_credits || 0) + (state[asset.id]?.rigCredits || 0),
+  };
 }
 
 async function rebuildInstalledIndex() {
-  const manifest = JSON.parse(await readFile(MANIFEST_PATH, 'utf8'));
-  const installed = {};
-  for (const a of manifest.assets) {
-    const p = path.join(WEB_MODELS_DIR, `${a.id}.glb`);
-    if (await fileExists(p)) {
-      installed[a.id] = {
-        url: `./assets/models/${a.id}.glb`,
-        targetHeight: a.targetHeight || 3.0,
-        category: a.category,
-      };
+  return serializeIO(async () => {
+    const manifest = JSON.parse(await readFile(MANIFEST_PATH, 'utf8'));
+    const installed = {};
+    for (const a of manifest.assets) {
+      const p = path.join(WEB_MODELS_DIR, `${a.id}.glb`);
+      if (await fileExists(p)) {
+        installed[a.id] = {
+          url: `./assets/models/${a.id}.glb`,
+          targetHeight: a.targetHeight || 3.0,
+          category: a.category,
+        };
+      }
     }
-  }
-  await writeFile(path.join(WEB_MODELS_DIR, 'installed_models.json'), JSON.stringify(installed, null, 2));
+    await writeFile(path.join(WEB_MODELS_DIR, 'installed_models.json'), JSON.stringify(installed, null, 2));
+  });
 }
 
 async function main() {
@@ -232,7 +284,8 @@ async function main() {
 
   let selected = manifest.assets;
   if (opts.asset) {
-    selected = manifest.assets.filter((a) => a.id === opts.asset);
+    const wanted = new Set(opts.asset.split(',').map((s) => s.trim()).filter(Boolean));
+    selected = manifest.assets.filter((a) => wanted.has(a.id));
   } else if (opts.tier) {
     selected = manifest.assets.filter((a) => a.tier === opts.tier);
   } else if (!opts.all) {

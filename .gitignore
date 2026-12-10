@@ -3,3 +3,4 @@ dist/
 godot/.godot/
 .DS_Store
 *.log
+scripts/.meshy_tasks_state.json

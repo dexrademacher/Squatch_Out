@@ -6,8 +6,8 @@ import { GameEngine } from './game/GameEngine.js';
 import { LevelMapUI } from './ui/LevelMapUI.js';
 import { preloadHenryGLB, preloadMeshyLibrary } from './game/WorldBuilder.js';
 
-preloadHenryGLB();
-preloadMeshyLibrary();
+const henryPreloadPromise = preloadHenryGLB().catch(() => null);
+const meshyPreloadPromise = preloadMeshyLibrary().catch(() => null);
 
 const screens = {
   title: document.getElementById('screen-title'),
@@ -261,7 +261,10 @@ const engine = new GameEngine(gameCanvas, minimapRenderer, audio, {
   },
 });
 
-function startLevel(level) {
+let levelLaunchSeq = 0;
+
+async function startLevel(level) {
+  const launchId = ++levelLaunchSeq;
   currentLevel = level;
   if (document.activeElement && typeof document.activeElement.blur === 'function') {
     document.activeElement.blur();
@@ -270,6 +273,8 @@ function startLevel(level) {
   showScreen('game');
   engine.handleResize();
   applyMapSize();
+  await Promise.allSettled([henryPreloadPromise, meshyPreloadPromise]);
+  if (launchId !== levelLaunchSeq) return;
   engine.loadLevel(level);
   showToast(`🌲 ${level.name}: ${level.specialMechanic || 'Hold [W] to run, [A/D] to glide!'}`, 'info');
 }

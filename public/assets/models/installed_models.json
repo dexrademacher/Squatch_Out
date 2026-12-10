@@ -1,1 +1,32 @@
-{}
+{
+  "sasquatch_hunter": {
+    "url": "./assets/models/sasquatch_hunter.glb",
+    "targetHeight": 3.8,
+    "category": "character"
+  },
+  "escape_jeep": {
+    "url": "./assets/models/escape_jeep.glb",
+    "targetHeight": 4.4,
+    "category": "vehicle"
+  },
+  "seattle_pedestrian": {
+    "url": "./assets/models/seattle_pedestrian.glb",
+    "targetHeight": 3,
+    "category": "character"
+  },
+  "pnw_apple_tree": {
+    "url": "./assets/models/pnw_apple_tree.glb",
+    "targetHeight": 9.8,
+    "category": "forage"
+  },
+  "pnw_blueberry_bush": {
+    "url": "./assets/models/pnw_blueberry_bush.glb",
+    "targetHeight": 3.2,
+    "category": "forage"
+  },
+  "pnw_raspberry_bramble": {
+    "url": "./assets/models/pnw_raspberry_bramble.glb",
+    "targetHeight": 1.6,
+    "category": "forage"
+  }
+}
