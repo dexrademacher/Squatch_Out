@@ -1,33 +1,38 @@
 # Squatch Out! 🌲🐾📸
 
-A whimsical **3D Dr. Seuss** fusion of **Endless Runner × Pac-Man Forest Maze × Stealth-Chase Adventure** starring **Henry the Sasquatch** (inspired by Seattle muralist Ryan "Henry" Ward's iconic Pacific Northwest Sasquatch art).
+A whimsical **3D Dr. Seuss** Pacific Northwest fusion of **Trail Runner × Walled Pac-Man Maze × Stealth-Chase Adventure** starring **Henry the Sasquatch** across **Western Washington**.
 
 ![Whimsical 3D Gameplay Concept](./docs/concept_art/whimsical_forest_gameplay.jpg)
 
 ## ✨ Features
 
-- **Endless Runner × Pac-Man Maze Fusion:** Sprint continuously down 3-lane Seussian forest trails while navigating looping intersections, dead-end snack nooks, and shortcuts.
-- **Full Runner + Maze + Stealth Controls:**
-  - `W` / `↑` (Hold) — Bound Forward (No auto-run!)
-  - `Shift` + `W` — High-Speed Bigfoot Sprint (uses Stamina!)
-  - `A` / `D` or `←` / `→` — Switch Lanes (Sidestep Boulders & Mud)
-  - `Space` — Big Leap over Striped Fallen Logs, Mud & Break Footprint Trail!
-  - `S` / `↓` — Slide under Twisted Vine Arches
-  - `Q` / `E` — Turn Left / Turn Right at Trail Forks
-  - `X` / `Tab` — Instant 180° Turn Around
-  - `F` / `C` — Hide Behind Glowing Green Hiding Trees (evades hunters & rapidly recharges Stamina!)
-- **Walled Dr. Seuss Labyrinths & Trackable Bigfoot Footprints:** Thick opaque hedge walls you can't see through, longer twisting stretches (`11×11` → `17×17`), giant sweeping Bigfoot feet, and fading footprints that Sasquatch Hunters actively track!
-- **Help the Forest:** Scoop lost baby woodland animals (**Puff-Owl**, **Swirl-Fox**, **Bouncy-Fawn**, **Tuft-Bear**) onto Henry's shoulder and return them to their glowing green **Parent Sanctuary Nests**.
-- **Signature "Steal the Camera!" Chase:** If a patrolling Sasquatch Hunter locks on and snaps your photo, they bolt along the shortest path to their parked **Escape Jeep**! Chase them down and tackle them to steal their camera before they escape with proof!
-- **Semi-Transparent Top Minimap:** Track every berry, footprint, baby animal, parent nest, hiding tree, hunter vision cone, and live escape route while running in 3D.
-- **Angry Birds-Style 6-Biome World Map:** Progress through 6 increasingly complex and challenging Pacific Northwest Dr. Seuss stages with 1–3 Pinecone Star ratings.
+- **5 Western Washington Biomes with Developed 3D Horizons:**
+  1. **Chuckanut Mountains:** Sandstone coastal ridges, Bellingham Bay, San Juan Islands & gliding Puget Sound ferries.
+  2. **Olympic Rainforest:** Moss-draped Hoh Sitka Spruces, Sword Ferns & towering snow-capped Olympic Mountains.
+  3. **The Enchantments:** Granite spires, golden Subalpine Larches & shimmering **Alpine Lakes (`~`)** where hunters spot you straight across the water!
+  4. **Seattle:** Crooked Dr. Seuss **Space Needle**, elevated looping **Monorail**, distant Rainier skyline & bustling coffee-sipping sidewalk **Crowds**!
+  5. **Mount Rainier:** Falling snow, glacier peak massif, **uphill slowdowns** & **unstoppable downhill snow slides**!
+- **PNW Foraging & Dedicated Animations:**
+  - **Wild Pacific Raspberries (`.`)** — Instant **Quick-Swipe** animation (`+4` Stamina).
+  - **Wild Evergreen Blueberries (`U`)** — Timed **`0.85s` Picking** animation (`+16` Stamina).
+  - **Washington Apple Trees (`A`)** — Timed **`1.60s` Tree-Climbing & Shake** (`+45` Stamina & Speed Boost; press `Space`/`Shift` to abort!).
+- **14 Endangered Washington State Animals to Rescue:** Save and reunite **Marbled Murrelet**, **Tufted Puffin**, **Northern Spotted Owl**, **Pacific Fisher**, **Oregon Spotted Frog**, **Western Pond Turtle**, **Gray Wolf**, **Taylor's Checkerspot Butterfly**, **Pygmy Rabbit**, **Streaked Horned Lark**, **Cascade Red Fox**, **Mt. Rainier White-Tailed Ptarmigan**, **Canada Lynx**, and **Grizzly Bear**!
+- **Controls:**
+  - `W` / `↑` (Hold) — Bound Forward (`Shift` for Bigfoot Sprint)
+  - `A` / `D` or `←` / `→` (Hold) — Smooth Continuous Left/Right Trail Sliding
+  - `Space` — Jump fallen logs & break footprint trail (also cancels picking/climbing)
+  - `S` / `↓` — Slide under Vine Maple arches
+  - `Q` / `E` / `X` — Turn Left / Turn Right / Instant 180° Reversal
+  - `F` / `C` — Hide behind glowing Evergreen Trees
+  - `M` — Expand/shrink translucent top minimap (featuring custom **Henry portrait icon**)
+- **Cartoon Western Washington Adventure Map:** Clickable region selector modeled on Western Washington with star progression & wildlife conservation cards.
 
 ## 📖 Documentation & Concept Art
 
 - [Full Game Design Document (GDD)](./docs/GDD.md)
 - [Concept Art Folder](./docs/concept_art/)
 
-## 🎮 Run in Godot 4 (Recommended 3D Native Build)
+## 🎮 Run in Godot 4 (Native 3D Edition)
 
 1. Open **Godot 4.4+** (or newer Godot 4.x).
 2. Click **Import** and select [`godot/project.godot`](./godot/project.godot).

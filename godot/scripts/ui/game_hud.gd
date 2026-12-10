@@ -41,10 +41,18 @@ var _toast_timer: float = 0.0
 var _flash_alpha: float = 0.0
 var _polaroid_timer: float = 0.0
 var _opacity_idx: int = 0
-const OPACITIES := [0.82, 0.50, 0.96]
+var _map_size_idx: int = 0
+const OPACITIES := [0.78, 0.50, 0.94]
+const MAP_SIZES := [Vector2(218, 174), Vector2(336, 266), Vector2(490, 380)]
 
 func _ready() -> void:
 	_build_ui()
+
+func cycle_map_size() -> void:
+	_map_size_idx = (_map_size_idx + 1) % MAP_SIZES.size()
+	if minimap != null:
+		minimap.custom_minimum_size = MAP_SIZES[_map_size_idx]
+		minimap.queue_redraw()
 
 static func _card_style(bg: Color, border: Color = Color("#2c1a0e"), radius: int = 14, bw: int = 3) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
@@ -145,17 +153,17 @@ func _build_ui() -> void:
 	_metrics_lbl.add_theme_font_size_override("font_size", 14)
 	tl_vb.add_child(_metrics_lbl)
 
-	# TOP-CENTER Semi-Transparent Minimap + Tracking / Chase Banners
+	# TOP-CENTER Expandable Semi-Transparent Minimap + Tracking / Chase Banners
 	var tc := VBoxContainer.new()
 	tc.anchor_left = 0.5; tc.anchor_right = 0.5
-	tc.offset_left = -185; tc.offset_right = 185
+	tc.offset_left = -260; tc.offset_right = 260
 	tc.offset_top = 10
 	tc.alignment = BoxContainer.ALIGNMENT_CENTER
 	tc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(tc)
 
 	_minimap_panel = PanelContainer.new()
-	_minimap_panel.add_theme_stylebox_override("panel", _card_style(Color(0.07, 0.16, 0.11, 0.68), Color(1.0, 0.95, 0.81, 0.78), 16, 2))
+	_minimap_panel.add_theme_stylebox_override("panel", _card_style(Color(0.07, 0.16, 0.11, 0.65), Color(1.0, 0.95, 0.81, 0.78), 16, 2))
 	_minimap_panel.modulate.a = OPACITIES[0]
 	_minimap_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	tc.add_child(_minimap_panel)
@@ -165,7 +173,7 @@ func _build_ui() -> void:
 	minimap.custom_minimum_size = Vector2(218, 174)
 	mm_vb.add_child(minimap)
 	var leg := Label.new()
-	leg.text = "🟠Henry 🟤Prints 🩷Food 🟡Baby 🟢Nest 🔴Hunter 🔵Jeep"
+	leg.text = "🦧Henry  🔴Rasp  🔵Blue  🍎Apple  🟡Baby  🔴Hunter  🚙Jeep"
 	leg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	leg.add_theme_font_size_override("font_size", 10)
 	leg.add_theme_color_override("font_color", Color("#fff7e6"))
@@ -208,16 +216,21 @@ func _build_ui() -> void:
 	# TOP-RIGHT Quick Action Buttons
 	var tr_hb := HBoxContainer.new()
 	tr_hb.anchor_left = 1.0; tr_hb.anchor_right = 1.0
-	tr_hb.offset_left = -168; tr_hb.offset_right = -14
+	tr_hb.offset_left = -224; tr_hb.offset_right = -14
 	tr_hb.offset_top = 12
 	add_child(tr_hb)
 
+	var sz_btn := _make_btn("🔍", Color("#fff7e6"))
+	sz_btn.pressed.connect(func():
+		AudioSFX.play_click()
+		cycle_map_size()
+	)
 	_mute_btn = _make_btn("🔊", Color("#fff7e6"))
 	_mute_btn.pressed.connect(func():
 		var m := AudioSFX.toggle_mute()
 		_mute_btn.text = "🔇" if m else "🔊"
 	)
-	var op_btn := _make_btn("🗺️", Color("#fff7e6"))
+	var op_btn := _make_btn("🌓", Color("#fff7e6"))
 	op_btn.pressed.connect(func():
 		AudioSFX.play_click()
 		_opacity_idx = (_opacity_idx + 1) % OPACITIES.size()
@@ -228,16 +241,17 @@ func _build_ui() -> void:
 		AudioSFX.play_click()
 		show_pause(true)
 	)
-	tr_hb.add_child(_mute_btn)
+	tr_hb.add_child(sz_btn)
 	tr_hb.add_child(op_btn)
+	tr_hb.add_child(_mute_btn)
 	tr_hb.add_child(pause_btn)
 
 	# BOTTOM-CENTER Stamina Bar, Prompts, Toast, & Controls Strip
 	var bot := VBoxContainer.new()
 	bot.anchor_left = 0.5; bot.anchor_right = 0.5
 	bot.anchor_top = 1.0; bot.anchor_bottom = 1.0
-	bot.offset_left = -430; bot.offset_right = 430
-	bot.offset_top = -132; bot.offset_bottom = -10
+	bot.offset_left = -460; bot.offset_right = 460
+	bot.offset_top = -145; bot.offset_bottom = -10
 	bot.alignment = BoxContainer.ALIGNMENT_END
 	bot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bot)
@@ -266,18 +280,18 @@ func _build_ui() -> void:
 	stam_card.add_child(s_vb)
 	_stamina_bar = ProgressBar.new()
 	_stamina_bar.show_percentage = false
-	_stamina_bar.custom_minimum_size = Vector2(390, 14)
+	_stamina_bar.custom_minimum_size = Vector2(400, 14)
 	_stamina_bar.value = 100.0
 	s_vb.add_child(_stamina_bar)
 	_stamina_lbl = Label.new()
-	_stamina_lbl.text = "⚡ STAMINA 100% — Hold [W] to Bound, [W+SHIFT] to Sprint"
+	_stamina_lbl.text = "⚡ STAMINA 100% — Hold [W] Run, [A/D] Glide"
 	_stamina_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_stamina_lbl.add_theme_font_size_override("font_size", 12)
 	_stamina_lbl.add_theme_color_override("font_color", Color("#2c1a0e"))
 	s_vb.add_child(_stamina_lbl)
 
 	var keys_lbl := Label.new()
-	keys_lbl.text = "[W/↑] Move Fwd   [A/D] Lanes   [Space] Jump   [S] Slide   [Q/E] Turn L/R   [X] 180°   [F] Hide Tree   [Shift] Sprint"
+	keys_lbl.text = "[W/↑] Run  [A/D] Glide  [Space] Jump  [S] Slide  [Q/E] Turn  [X] 180°  [F] Hide  [M] Map Size  [Shift] Sprint"
 	keys_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	keys_lbl.add_theme_font_size_override("font_size", 12)
 	keys_lbl.add_theme_color_override("font_color", Color("#fff7e6"))
@@ -439,9 +453,9 @@ func update_hud(d: Dictionary) -> void:
 	elif d["is_hiding"]:
 		_stamina_lbl.text = "🌲 HIDDEN — Recharging Stamina (%d%%)" % st_pct
 	elif d["honey_boost"]:
-		_stamina_lbl.text = "🍯 HONEY BOOST! (%d%%)" % st_pct
+		_stamina_lbl.text = "🍎 APPLE SPEED BOOST! (%d%%)" % st_pct
 	else:
-		_stamina_lbl.text = "⚡ STAMINA %d%% — Hold [W] to Bound, [W+SHIFT] to Sprint" % st_pct
+		_stamina_lbl.text = "⚡ STAMINA %d%% — Hold [W] Run, [A/D] Glide" % st_pct
 
 	_vf_panel.visible = float(d["max_focus"]) > 0.02
 	_vf_bar.value = float(d["max_focus"]) * 100.0
@@ -452,8 +466,17 @@ func update_hud(d: Dictionary) -> void:
 		_chase_lbl.text = "Hunter %dm away — Hold [W]+[SHIFT] & tackle!" % int(d["hunter_dist"])
 
 	var prompts: PackedStringArray = []
-	if not d["is_moving"] and not d["is_hiding"] and float(d["elapsed"]) < 7.0:
-		prompts.append("🦶 Hold [W] or [↑] to Bound Forward!")
+	var ft := String(d.get("forage_type", ""))
+	if ft == "blueberry":
+		prompts.append("🫐 Picking Blueberries... %d%% ([Space] Cancel)" % roundi(float(d.get("forage_prog", 0.0)) * 100.0))
+	elif ft == "apple":
+		prompts.append("🍎 Climbing Washington Apple Tree... %d%% ([Space] Jump off)" % roundi(float(d.get("forage_prog", 0.0)) * 100.0))
+	if bool(d.get("is_downhill", false)):
+		prompts.append("🏂 UNSTOPPABLE DOWNHILL SLIDE! Glide [A/D] & Jump [Space]!")
+	elif bool(d.get("is_uphill", false)):
+		prompts.append("⛰️ Steep Uphill Slowdown — Hold [Shift]!")
+	if not d["is_moving"] and not d["is_hiding"] and ft == "" and float(d["elapsed"]) < 7.0:
+		prompts.append("🦶 Hold [W/↑] Forward • Hold [A/D] Glide!")
 	if d["is_hiding"]:
 		prompts.append("🌲 HIDING BEHIND TREE — Press [F] or [W] to run!")
 	elif d["near_hide"]:
@@ -464,5 +487,5 @@ func update_hud(d: Dictionary) -> void:
 		prompts.append("↱ TURN RIGHT QUEUED")
 	var carried: Array = d["carried_names"]
 	if carried.size() > 0:
-		prompts.append("Carrying %s → Run to Green Parent Nest!" % ", ".join(carried))
+		prompts.append("Carrying %s → Green Parent Nest!" % ", ".join(carried))
 	_prompt_lbl.text = "   •   ".join(prompts)

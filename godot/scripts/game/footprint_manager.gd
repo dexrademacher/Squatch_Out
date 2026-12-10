@@ -16,7 +16,7 @@ func clear_all() -> void:
 	footprints.clear()
 	_next_id = 1
 
-func spawn_footprint(pos: Vector3, yaw: float, side: float) -> void:
+func spawn_footprint(pos: Vector3, yaw: float, side: float) -> int:
 	var root := Node3D.new()
 	root.position = Vector3(pos.x, 0.08, pos.z)
 	root.rotation.y = yaw + side * 0.12
@@ -67,8 +67,9 @@ func spawn_footprint(pos: Vector3, yaw: float, side: float) -> void:
 		root.add_child(toe)
 
 	add_child(root)
+	var fp_id := _next_id
 	footprints.append({
-		"id": _next_id,
+		"id": fp_id,
 		"pos": Vector2(pos.x, pos.z),
 		"age": 0.0,
 		"max_age": MAX_AGE,
@@ -82,6 +83,7 @@ func spawn_footprint(pos: Vector3, yaw: float, side: float) -> void:
 		var old: Dictionary = footprints.pop_front()
 		if is_instance_valid(old["node"]):
 			old["node"].queue_free()
+	return fp_id
 
 func tick(dt: float) -> void:
 	var i := footprints.size() - 1

@@ -54,10 +54,10 @@ func _build_ui() -> void:
 	top_hb.add_child(back_btn)
 
 	var title := Label.new()
-	title.text = "🌲 Pacific Northwest Adventure Map — Choose Your Trail!"
+	title.text = "🌲 Western Washington Adventure Map — Save 14 Endangered Species!"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 22)
+	title.add_theme_font_size_override("font_size", 21)
 	title.add_theme_color_override("font_color", Color("#2c1a0e"))
 	top_hb.add_child(title)
 
@@ -104,7 +104,6 @@ func _build_ui() -> void:
 		map_bg.texture = map_tex
 	_map_canvas.add_child(map_bg)
 
-	# Create 6 interactive stump stage nodes anchored at each biome coordinate
 	for lvl in GameState.levels:
 		var pos: Vector2 = lvl["map_pos"]
 		var btn := Button.new()
@@ -125,9 +124,8 @@ func _build_ui() -> void:
 		_map_canvas.add_child(btn)
 		_node_buttons.append(btn)
 
-	# SIDEBAR Stage Preview Card
 	var side := PanelContainer.new()
-	side.custom_minimum_size = Vector2(320, 0)
+	side.custom_minimum_size = Vector2(335, 0)
 	side.add_theme_stylebox_override("panel", GameHUD._card_style(Color("#fff7e6"), Color("#2c1a0e"), 22, 4))
 	split.add_child(side)
 
@@ -142,19 +140,21 @@ func _build_ui() -> void:
 	svb.add_child(_stage_title)
 
 	_stage_sub = Label.new()
-	_stage_sub.add_theme_font_size_override("font_size", 15)
+	_stage_sub.add_theme_font_size_override("font_size", 14)
 	_stage_sub.add_theme_color_override("font_color", Color("#e06d20"))
+	_stage_sub.autowrap_mode = TextServer.AUTOWRAP_WORD
 	svb.add_child(_stage_sub)
 
 	_stage_desc = Label.new()
 	_stage_desc.autowrap_mode = TextServer.AUTOWRAP_WORD
-	_stage_desc.add_theme_font_size_override("font_size", 14)
+	_stage_desc.add_theme_font_size_override("font_size", 13)
 	_stage_desc.add_theme_color_override("font_color", Color("#4a2e1b"))
 	svb.add_child(_stage_desc)
 
 	_stage_stats = Label.new()
 	_stage_stats.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_stage_stats.add_theme_font_size_override("font_size", 15)
+	_stage_stats.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_stage_stats.add_theme_font_size_override("font_size", 13)
 	_stage_stats.add_theme_color_override("font_color", Color("#2c1a0e"))
 	svb.add_child(_stage_stats)
 
@@ -187,11 +187,15 @@ func _refresh_map() -> void:
 
 	var sel := GameState.get_level(_selected_id)
 	var ps := GameState.parse_level_grid(sel)
+	var sp_lines := PackedStringArray()
+	for b in ps["babies"]:
+		var sp: Dictionary = b["species"]
+		sp_lines.append("%s %s (%s)" % [sp["emoji"], sp["name"], sp["status"]])
 	_stage_title.text = "Stage %d: %s" % [int(sel["id"]), sel["name"]]
 	_stage_sub.text = "%s  •  %s" % [sel["subtitle"], sel["difficulty"]]
-	_stage_desc.text = sel["description"]
-	_stage_stats.text = "\n🗺 Maze Size: %dx%d\n📸 Tracking Hunters: %d\n🐾 Babies to Rescue: %d\n🚙 Escape Jeeps: %d\n⏱ Par Time: %ds\n🏆 Best Score: %d" % [
-		ps["rows"], ps["cols"], ps["hunters"].size(), ps["babies"].size(), ps["cars"].size(), int(sel["par_time"]), int(GameState.best_scores.get(str(_selected_id), 0))
+	_stage_desc.text = "%s\n\n✨ %s" % [sel["description"], sel.get("special_mechanic", "")]
+	_stage_stats.text = "🐾 Endangered Wildlife:\n%s\n\n🗺 Maze: %dx%d  |  📸 Hunters: %d  |  🚙 Jeeps: %d  |  🏆 Best: %d" % [
+		"\n".join(sp_lines), ps["rows"], ps["cols"], ps["hunters"].size(), ps["cars"].size(), int(GameState.best_scores.get(str(_selected_id), 0))
 	]
 	var can_play := GameState.is_level_unlocked(_selected_id)
 	_play_btn.disabled = not can_play

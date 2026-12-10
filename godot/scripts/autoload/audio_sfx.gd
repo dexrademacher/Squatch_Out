@@ -147,5 +147,29 @@ func play_car_escape() -> void:
 	_add_voice(349.23, 0.24, "saw", 0.16, 0.0, 0.22)
 	_add_voice(440.0, 0.24, "saw", 0.16, 0.0, 0.22)
 
+func play_raspberry_swipe(combo: int = 0) -> void:
+	var scale := [587.33, 659.25, 783.99, 880.0, 987.77, 1174.66]
+	var f: float = scale[combo % scale.size()]
+	_add_voice(f, 0.11, "sine", 0.20, f * 1.24)
+
+func play_blueberry_pluck(step: int = 0) -> void:
+	var scale := [493.88, 554.37, 659.25, 739.99]
+	var f: float = scale[step % scale.size()]
+	_add_voice(f, 0.09, "sine", 0.19, f * 1.15)
+
+func play_apple_climb_step() -> void:
+	_add_voice(170.0, 0.08, "triangle", 0.18, 240.0)
+
+func play_apple_crunch() -> void:
+	var notes := [523.25, 659.25, 783.99, 1046.5]
+	for i in range(notes.size()):
+		_add_voice(notes[i], 0.18, "triangle", 0.22, 0.0, i * 0.06)
+
+func play_snow_slide_whoosh() -> void:
+	_add_voice(480.0, 0.28, "sine", 0.15, 180.0)
+
+func play_crowd_gasp() -> void:
+	_add_voice(520.0, 0.12, "triangle", 0.20, 860.0)
+
 func play_click() -> void:
 	_add_voice(540.0, 0.06, "sine", 0.14, 680.0)

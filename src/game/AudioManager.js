@@ -185,6 +185,42 @@ export class AudioManager {
     this.playTone(560, 0.11, 'triangle', 0.13, 720, 0.08);
   }
 
+  playRaspberrySwipe(combo = 0) {
+    const scale = [587.33, 659.25, 783.99, 880.0, 987.77, 1174.66];
+    const freq = scale[combo % scale.length];
+    this.playNoise(0.08, 0.09, 1600);
+    this.playTone(freq, 0.11, 'sine', 0.15, freq * 1.24);
+  }
+
+  playBlueberryPluck(step = 0) {
+    const scale = [493.88, 554.37, 659.25, 739.99];
+    const f = scale[step % scale.length];
+    this.playTone(f, 0.09, 'sine', 0.14, f * 1.15);
+  }
+
+  playAppleClimbStep() {
+    this.playTone(170, 0.075, 'triangle', 0.14, 240);
+    this.playNoise(0.05, 0.07, 900);
+  }
+
+  playAppleCrunch() {
+    this.playNoise(0.11, 0.16, 1300);
+    this.playTone(523.25, 0.12, 'triangle', 0.18, null, 0);
+    this.playTone(659.25, 0.12, 'triangle', 0.18, null, 0.06);
+    this.playTone(783.99, 0.16, 'triangle', 0.18, null, 0.12);
+    this.playTone(1046.5, 0.25, 'sine', 0.2, null, 0.18);
+  }
+
+  playSnowSlideWhoosh() {
+    this.playNoise(0.32, 0.16, 2000);
+    this.playTone(480, 0.28, 'sine', 0.11, 180);
+  }
+
+  playCrowdGasp() {
+    this.playTone(520, 0.12, 'triangle', 0.16, 860);
+    this.playTone(410, 0.1, 'sine', 0.12, 620, 0.06);
+  }
+
   playClick() {
     this.playTone(540, 0.06, 'sine', 0.1, 680);
   }

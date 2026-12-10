@@ -1,6 +1,19 @@
 import { LEVELS, parseLevelGrid } from '../data/levels.js';
 
-const STORAGE_KEY = 'squatch_out_progress_v1';
+const STORAGE_KEY = 'squatch_out_progress_v2';
+
+// Inline tiny stylized SVG portrait of Henry the Sasquatch (chocolate/tan fur locks + sage eyes + fangs)
+const HENRY_BADGE_SVG = `
+<svg width="20" height="20" viewBox="0 0 24 24" style="vertical-align:middle;margin-right:4px">
+  <circle cx="12" cy="12" r="11" fill="#5c341e" stroke="#1f1008" stroke-width="2"/>
+  <path d="M7 6 L12 2 L17 6" fill="#8a5836"/>
+  <ellipse cx="12" cy="15" rx="6" ry="3.2" fill="#d5b597"/>
+  <path d="M6 9 L11 10.5 M18 9 L13 10.5" stroke="#261308" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="9" cy="11.2" r="1.6" fill="#b4d6af"/>
+  <circle cx="15" cy="11.2" r="1.6" fill="#b4d6af"/>
+  <rect x="8.8" y="14.5" width="1.8" height="2.6" rx="0.5" fill="#fff9ee"/>
+  <rect x="13.4" y="14.5" width="1.8" height="2.6" rx="0.5" fill="#fff9ee"/>
+</svg>`;
 
 export class LevelMapUI {
   constructor(containerEl, onStartLevel, audio) {
@@ -18,7 +31,7 @@ export class LevelMapUI {
       if (raw) {
         const parsed = JSON.parse(raw);
         return {
-          unlockedUpTo: Math.max(1, parsed.unlockedUpTo || 1),
+          unlockedUpTo: Math.max(1, Math.min(LEVELS.length, parsed.unlockedUpTo || 1)),
           stars: parsed.stars || {},
           bestScores: parsed.bestScores || {},
         };
@@ -63,8 +76,6 @@ export class LevelMapUI {
     const selected = LEVELS.find((l) => l.id === this.selectedLevelId) || LEVELS[0];
     const parsedSel = parseLevelGrid(selected);
 
-    // Build SVG connecting path across the 6 map coordinates
-    const pts = LEVELS.map((l) => `${l.mapPos.x},${l.mapPos.y}`);
     let pathD = `M ${LEVELS[0].mapPos.x} ${LEVELS[0].mapPos.y}`;
     for (let i = 1; i < LEVELS.length; i++) {
       const p0 = LEVELS[i - 1].mapPos;
@@ -75,16 +86,28 @@ export class LevelMapUI {
     }
 
     const frontierId = Math.min(LEVELS.length, this.progress.unlockedUpTo);
+    const blueCount = parsedSel.foodTiles.filter((f) => f.foodType === 'blueberry').length;
+    const appleCount = parsedSel.foodTiles.filter((f) => f.foodType === 'apple').length;
+
+    const speciesBadges = parsedSel.babies
+      .map(
+        (b) => `
+        <div class="species-pill" title="${b.species.scientific} — ${b.species.fact}">
+          <span>${b.species.emoji} <strong>${b.species.name}</strong></span>
+          <small>${b.species.status}</small>
+        </div>`
+      )
+      .join('');
 
     this.container.innerHTML = `
       <div class="map-topbar">
         <button class="btn btn-wood" id="btn-map-back">← Title</button>
         <div class="map-title-group">
-          <h2>🌲 Pacific Northwest Adventure Map</h2>
-          <span class="map-subtitle">Choose your trail — each biome gets trickier!</span>
+          <h2>🌲 Western Washington Adventure Map</h2>
+          <span class="map-subtitle">Explore 5 Pacific Northwest regions &amp; save 14 Endangered Washington Species!</span>
         </div>
         <div class="map-topbar-right">
-          <label class="unlock-toggle" title="Unlock all 6 biomes for immediate play">
+          <label class="unlock-toggle" title="Unlock all 5 Washington regions for immediate play">
             <input type="checkbox" id="toggle-unlock-all" ${this.unlockAll ? 'checked' : ''} />
             <span>Unlock All</span>
           </label>
@@ -94,7 +117,7 @@ export class LevelMapUI {
 
       <div class="map-stage-wrapper">
         <div class="map-canvas-frame">
-          <img src="./assets/world_map_bg.jpg" alt="Squatch Out Whimsical World Map" class="map-bg-img" />
+          <img src="./assets/world_map_bg.jpg" alt="Cartoon Western Washington Adventure Map" class="map-bg-img" />
           <svg class="map-trail-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
             <path d="${pathD}" class="trail-path-shadow" />
             <path d="${pathD}" class="trail-path-line" />
@@ -113,9 +136,9 @@ export class LevelMapUI {
                 class="map-node ${unlocked ? 'unlocked' : 'locked'} ${isSelected ? 'selected' : ''} ${isFrontier ? 'frontier' : ''}"
                 data-level-id="${lvl.id}"
                 style="left: ${lvl.mapPos.x}%; top: ${lvl.mapPos.y}%;"
-                title="Level ${lvl.id}: ${lvl.name}"
+                title="Stage ${lvl.id}: ${lvl.name}"
               >
-                ${isFrontier ? '<div class="henry-pin">🦧 Henry</div>' : ''}
+                ${isFrontier ? `<div class="henry-pin">${HENRY_BADGE_SVG}Henry</div>` : ''}
                 <div class="node-stump">
                   <span class="node-num">${unlocked ? lvl.id : '🔒'}</span>
                 </div>
@@ -135,12 +158,19 @@ export class LevelMapUI {
           <p class="preview-sub">${selected.subtitle}</p>
           <p class="preview-desc">${selected.description}</p>
 
+          ${selected.specialMechanic ? `<div class="preview-mechanic">✨ ${selected.specialMechanic}</div>` : ''}
+
+          <div class="preview-species-section">
+            <div class="species-hdr">🐾 Endangered WA Wildlife (${parsedSel.babies.length}):</div>
+            <div class="preview-species-list">${speciesBadges}</div>
+          </div>
+
           <div class="preview-stats">
             <div class="pstat"><span>🗺️ Maze</span><strong>${parsedSel.rows}×${parsedSel.cols}</strong></div>
             <div class="pstat"><span>📸 Hunters</span><strong>${parsedSel.hunters.length}</strong></div>
-            <div class="pstat"><span>🐾 Babies</span><strong>${parsedSel.babies.length}</strong></div>
+            <div class="pstat"><span>🫐 Blueberries</span><strong>${blueCount}</strong></div>
+            <div class="pstat"><span>🍎 Apple Trees</span><strong>${appleCount}</strong></div>
             <div class="pstat"><span>🚙 Jeeps</span><strong>${parsedSel.cars.length}</strong></div>
-            <div class="pstat"><span>⏱ Par</span><strong>${selected.parTime}s</strong></div>
             <div class="pstat"><span>🏆 Best</span><strong>${this.progress.bestScores[selected.id] || 0}</strong></div>
           </div>
 
@@ -155,7 +185,6 @@ export class LevelMapUI {
       </div>
     `;
 
-    // Wire events
     this.container.querySelector('#btn-map-back').addEventListener('click', () => {
       this.audio.playClick();
       document.dispatchEvent(new CustomEvent('squatch:show-title'));

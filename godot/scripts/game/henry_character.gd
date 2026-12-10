@@ -241,8 +241,25 @@ func _play_anim(clip_name: String, speed: float = 1.0) -> void:
 	else:
 		anim_player.speed_scale = speed
 
-func update_animation(dt: float, is_moving: bool, is_sprinting: bool, is_jumping: bool, is_sliding: bool, is_hiding: bool, stumble_timer: float, run_cycle: float) -> void:
+func update_animation(dt: float, is_moving: bool, is_sprinting: bool, is_jumping: bool, is_sliding: bool, is_hiding: bool, stumble_timer: float, run_cycle: float, lateral_tilt: float = 0.0, forage_type: String = "", forage_prog: float = 0.0, is_downhill: bool = false, is_uphill: bool = false, swipe_timer: float = 0.0) -> void:
 	if is_glb and anim_player != null:
+		if forage_type != "":
+			anim_player.pause()
+			if forage_type == "blueberry":
+				var osc := sin(run_cycle * 6.0 + forage_prog * 22.0)
+				body_pivot.position.y = lerpf(body_pivot.position.y, -0.35 + absf(osc) * 0.12, 14.0 * dt)
+				body_pivot.rotation.x = lerpf(body_pivot.rotation.x, 0.34, 14.0 * dt)
+				body_pivot.rotation.y = sin(forage_prog * 18.0) * 0.18
+				body_pivot.rotation.z = lerpf(body_pivot.rotation.z, 0.0, 12.0 * dt)
+				body_pivot.scale = Vector3(1.0, 0.94, 1.0)
+			else:
+				body_pivot.position.y = lerpf(body_pivot.position.y, 0.0, 12.0 * dt)
+				body_pivot.rotation.x = lerpf(body_pivot.rotation.x, -0.14 if forage_prog > 0.6 else 0.12, 12.0 * dt)
+				body_pivot.rotation.y = sin(forage_prog * 40.0) * 0.22 if forage_prog > 0.6 else 0.0
+				body_pivot.rotation.z = sin(forage_prog * 36.0) * 0.09
+				body_pivot.scale = Vector3.ONE
+			return
+
 		if is_hiding:
 			anim_player.pause()
 			body_pivot.position.y = lerpf(body_pivot.position.y, -0.55, 10.0 * dt)
@@ -252,21 +269,30 @@ func update_animation(dt: float, is_moving: bool, is_sprinting: bool, is_jumping
 			body_pivot.scale = Vector3(1.0, 0.88, 1.0)
 			return
 
+		if is_downhill:
+			anim_player.pause()
+			body_pivot.position.y = lerpf(body_pivot.position.y, -0.45, 14.0 * dt)
+			body_pivot.rotation.x = lerpf(body_pivot.rotation.x, -0.24, 12.0 * dt)
+			body_pivot.rotation.y = lerpf(body_pivot.rotation.y, -lateral_tilt * 0.65, 12.0 * dt)
+			body_pivot.rotation.z = lerpf(body_pivot.rotation.z, lateral_tilt * 1.45, 12.0 * dt)
+			body_pivot.scale = Vector3(1.0, 0.86, 1.0)
+			return
+
 		if is_sliding:
 			_play_anim("Running", 0.18)
 			body_pivot.position.y = lerpf(body_pivot.position.y, -1.0, 14.0 * dt)
 			body_pivot.rotation.x = lerpf(body_pivot.rotation.x, -0.82, 14.0 * dt)
 			body_pivot.rotation.y = lerpf(body_pivot.rotation.y, 0.0, 14.0 * dt)
-			body_pivot.rotation.z = lerpf(body_pivot.rotation.z, 0.0, 14.0 * dt)
+			body_pivot.rotation.z = lerpf(body_pivot.rotation.z, lateral_tilt, 14.0 * dt)
 			body_pivot.scale = Vector3(1.0, 0.72, 1.0)
 			return
 
-		if not is_moving and not is_jumping:
+		if not is_moving and not is_jumping and absf(lateral_tilt) < 0.03:
 			_play_anim("Walking", 0.0)
 			anim_player.pause()
 			body_pivot.position.y = lerpf(body_pivot.position.y, 0.0, 10.0 * dt)
 			body_pivot.rotation.x = lerpf(body_pivot.rotation.x, 0.0, 10.0 * dt)
-			body_pivot.rotation.y = lerpf(body_pivot.rotation.y, 0.0, 10.0 * dt)
+			body_pivot.rotation.y = lerpf(body_pivot.rotation.y, 0.42 * sin((swipe_timer / 0.36) * PI) if swipe_timer > 0.0 else 0.0, 14.0 * dt)
 			body_pivot.rotation.z = lerpf(body_pivot.rotation.z, 0.0, 10.0 * dt)
 			body_pivot.scale = Vector3(1.0, 1.0 + sin(run_cycle * 1.2) * 0.015, 1.0)
 			return
@@ -276,20 +302,21 @@ func update_animation(dt: float, is_moving: bool, is_sprinting: bool, is_jumping
 			body_pivot.position.y = lerpf(body_pivot.position.y, 0.0, 12.0 * dt)
 			body_pivot.rotation.x = lerpf(body_pivot.rotation.x, 0.18, 12.0 * dt)
 			body_pivot.rotation.y = lerpf(body_pivot.rotation.y, 0.0, 12.0 * dt)
-			body_pivot.rotation.z = lerpf(body_pivot.rotation.z, 0.0, 12.0 * dt)
+			body_pivot.rotation.z = lerpf(body_pivot.rotation.z, lateral_tilt, 12.0 * dt)
 			body_pivot.scale = Vector3.ONE
 			return
 
 		if is_sprinting:
-			_play_anim("Running", 0.75 if stumble_timer > 0.0 else 1.35)
-			body_pivot.rotation.x = lerpf(body_pivot.rotation.x, -0.22 if stumble_timer > 0.0 else 0.16, 12.0 * dt)
+			_play_anim("Running", 0.75 if stumble_timer > 0.0 else (0.95 if is_uphill else 1.38))
+			body_pivot.rotation.x = lerpf(body_pivot.rotation.x, -0.22 if stumble_timer > 0.0 else (0.28 if is_uphill else 0.16), 12.0 * dt)
 		else:
-			_play_anim("Walking", 0.85 if stumble_timer > 0.0 else 1.75)
-			body_pivot.rotation.x = lerpf(body_pivot.rotation.x, -0.22 if stumble_timer > 0.0 else 0.08, 12.0 * dt)
+			_play_anim("Walking", 0.85 if stumble_timer > 0.0 else (1.15 if is_uphill else 1.78))
+			body_pivot.rotation.x = lerpf(body_pivot.rotation.x, -0.22 if stumble_timer > 0.0 else (0.24 if is_uphill else 0.08), 12.0 * dt)
 
 		body_pivot.position.y = lerpf(body_pivot.position.y, 0.0, 12.0 * dt)
-		body_pivot.rotation.y = lerpf(body_pivot.rotation.y, 0.0, 12.0 * dt)
-		body_pivot.rotation.z = sin(run_cycle * 4.5) * 0.2 if stumble_timer > 0.0 else lerpf(body_pivot.rotation.z, 0.0, 10.0 * dt)
+		var swipe_yaw := sin(clampf(swipe_timer / 0.36, 0.0, 1.0) * PI) * 0.45 if swipe_timer > 0.0 else 0.0
+		body_pivot.rotation.y = lerpf(body_pivot.rotation.y, -lateral_tilt * 0.45 + swipe_yaw, 14.0 * dt)
+		body_pivot.rotation.z = sin(run_cycle * 4.5) * 0.2 if stumble_timer > 0.0 else lerpf(body_pivot.rotation.z, lateral_tilt, 12.0 * dt)
 		body_pivot.scale = Vector3.ONE
 		return
 
@@ -297,58 +324,19 @@ func update_animation(dt: float, is_moving: bool, is_sprinting: bool, is_jumping
 		body_pivot.position.y = lerpf(body_pivot.position.y, -0.55, 10.0 * dt)
 		body_pivot.rotation.x = lerpf(body_pivot.rotation.x, 0.25, 10.0 * dt)
 		torso.rotation.y = sin(run_cycle * 0.9) * 0.45
-		head.rotation.y = sin(run_cycle * 1.4) * 0.55
-		arm_l.rotation.x = -0.9
-		arm_r.rotation.x = -0.9
-		leg_l.rotation.x = -0.45
-		leg_r.rotation.x = 0.35
 		return
 
 	if is_sliding:
 		body_pivot.position.y = lerpf(body_pivot.position.y, -1.18, 14.0 * dt)
 		body_pivot.rotation.x = lerpf(body_pivot.rotation.x, -1.1, 14.0 * dt)
-		arm_l.rotation.x = 0.8
-		arm_r.rotation.x = 0.8
-		leg_l.rotation.x = 0.2
-		leg_r.rotation.x = -0.25
-		torso.rotation.y = 0.0
 		return
 
-	if not is_moving and not is_jumping:
-		body_pivot.position.y = lerpf(body_pivot.position.y, sin(run_cycle * 1.2) * 0.06, 10.0 * dt)
-		body_pivot.rotation.x = lerpf(body_pivot.rotation.x, 0.05, 10.0 * dt)
-		torso.rotation.z = lerpf(torso.rotation.z, 0.0, 10.0 * dt)
-		torso.rotation.y = lerpf(torso.rotation.y, 0.0, 10.0 * dt)
-		leg_l.rotation.x = lerpf(leg_l.rotation.x, 0.0, 12.0 * dt)
-		leg_r.rotation.x = lerpf(leg_r.rotation.x, 0.0, 12.0 * dt)
-		arm_l.rotation.x = lerpf(arm_l.rotation.x, 0.08, 10.0 * dt)
-		arm_r.rotation.x = lerpf(arm_r.rotation.x, -0.08, 10.0 * dt)
-		return
-
-	# Emphasized big loping Bigfoot strides!
-	var stride_bob := 0.22 if is_jumping else absf(sin(run_cycle)) * (0.64 if is_sprinting else 0.46)
-	body_pivot.position.y = lerpf(body_pivot.position.y, stride_bob, 14.0 * dt)
-
-	var lean := -0.35 if stumble_timer > 0.0 else (0.38 if is_sprinting else 0.20)
-	body_pivot.rotation.x = lerpf(body_pivot.rotation.x, lean, 12.0 * dt)
-
-	if stumble_timer > 0.0:
-		torso.rotation.z = sin(run_cycle * 4.5) * 0.35
-	else:
-		torso.rotation.z = lerpf(torso.rotation.z, sin(run_cycle) * 0.12, 10.0 * dt)
-
-	torso.rotation.y = sin(run_cycle) * (0.24 if is_sprinting else 0.16)
-	head.rotation.y = -torso.rotation.y * 0.6
-
-	if is_jumping:
-		arm_l.rotation.x = -1.65
-		arm_r.rotation.x = -1.35
-		leg_l.rotation.x = -0.85
-		leg_r.rotation.x = 0.72
-	else:
-		var amp := 1.45 if is_sprinting else 1.18
-		var sw := sin(run_cycle) * amp
-		leg_l.rotation.x = sw
-		leg_r.rotation.x = -sw
-		arm_l.rotation.x = -sw * 1.1
-		arm_r.rotation.x = sw * 1.1
+	var amp := 1.45 if is_sprinting else 1.18
+	var sw := sin(run_cycle) * amp if is_moving else 0.0
+	body_pivot.position.y = lerpf(body_pivot.position.y, absf(sin(run_cycle)) * 0.46 if is_moving else 0.0, 14.0 * dt)
+	body_pivot.rotation.x = lerpf(body_pivot.rotation.x, 0.28 if is_uphill else 0.20, 12.0 * dt)
+	body_pivot.rotation.z = lerpf(body_pivot.rotation.z, lateral_tilt, 12.0 * dt)
+	leg_l.rotation.x = sw
+	leg_r.rotation.x = -sw
+	arm_l.rotation.x = -sw * 1.1
+	arm_r.rotation.x = sw * 1.1

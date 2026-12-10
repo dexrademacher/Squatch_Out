@@ -538,7 +538,7 @@ h3 {
   font-weight: 800;
 }
 
-/* TOP-CENTER SEMI-TRANSPARENT MINIMAP */
+/* TOP-CENTER EXPANDABLE SEMI-TRANSPARENT MINIMAP */
 .hud-top-center {
   position: fixed;
   top: 12px;
@@ -550,6 +550,11 @@ h3 {
   align-items: center;
   gap: 8px;
   pointer-events: none;
+  transition: top 0.2s ease;
+}
+
+.hud-top-center.mode-expanded {
+  top: 56px;
 }
 
 .minimap-box {
@@ -557,9 +562,49 @@ h3 {
   backdrop-filter: blur(6px);
   border: 3px solid rgba(255, 242, 206, 0.72);
   border-radius: 18px;
-  padding: 6px 8px 5px;
+  padding: 5px 8px 6px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-  transition: opacity 0.2s ease;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.minimap-box.mode-large,
+.minimap-box.mode-expanded {
+  background: rgba(16, 36, 26, 0.56);
+  backdrop-filter: blur(4px);
+}
+
+.minimap-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.minimap-title {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: rgba(255, 247, 230, 0.92);
+}
+
+.minimap-expand-pill {
+  pointer-events: auto;
+  cursor: pointer;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.68rem;
+  font-weight: 700;
+  background: rgba(255, 238, 178, 0.9);
+  color: var(--bark-dark);
+  border: 1.5px solid var(--bark-dark);
+  border-radius: 999px;
+  padding: 1px 8px;
+  transition: transform 0.12s ease;
+}
+
+.minimap-expand-pill:hover {
+  transform: scale(1.06);
+  background: #ffe066;
 }
 
 #minimap-canvas {
@@ -569,8 +614,9 @@ h3 {
 
 .minimap-legend {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
+  gap: 7px;
   margin-top: 4px;
   font-size: 0.68rem;
   font-weight: 800;
@@ -589,8 +635,10 @@ h3 {
   border-radius: 50%;
   display: inline-block;
 }
-.dot-henry { background: #ff7b24; }
-.dot-berry { background: #ff4fa3; }
+.dot-henry { background: #8a5836; border: 1.5px solid #ffd447; }
+.dot-berry { background: #ff3b7f; }
+.dot-blue { background: #3d7eff; border: 1px solid #d4ebff; }
+.dot-apple { background: #ff2b3a; border: 1px solid #a8ff8c; }
 .dot-baby { background: #fff066; border: 1px solid #ff3898; }
 .dot-nest { background: #42ff8a; }
 .dot-hunter { background: #ff3d3d; }
@@ -1183,3 +1231,108 @@ kbd {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==================== TIMED FORAGING PROGRESS & WA SPECIES UI ==================== */
+.forage-shell {
+  display: none;
+  width: min(88vw, 420px);
+  background: rgba(255, 249, 232, 0.94);
+  backdrop-filter: blur(6px);
+  border: 3px solid var(--bark-dark);
+  border-radius: 14px;
+  padding: 5px 10px;
+  box-shadow: 0 4px 0 rgba(44, 26, 14, 0.55);
+}
+
+.forage-shell.active {
+  display: block;
+}
+
+.forage-track {
+  height: 12px;
+  background: rgba(44, 26, 14, 0.2);
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1.5px solid var(--bark-dark);
+}
+
+.forage-fill {
+  height: 100%;
+  width: 0%;
+  transition: width 0.05s linear;
+}
+
+.forage-fill.blueberry {
+  background: linear-gradient(90deg, #3874ff 0%, #7cb8ff 100%);
+}
+
+.forage-fill.apple {
+  background: linear-gradient(90deg, #e82c38 0%, #ff8247 100%);
+}
+
+.forage-label {
+  text-align: center;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--bark-dark);
+  margin-top: 2px;
+}
+
+.chip-slope {
+  background: #8be7ff;
+  color: #0b2d47;
+}
+
+.preview-mechanic {
+  background: #e1f8ea;
+  border: 2px solid #2b8a57;
+  border-radius: 12px;
+  padding: 7px 10px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #13472c;
+}
+
+.preview-species-section {
+  background: #fdf2d9;
+  border: 2px solid rgba(74, 46, 27, 0.22);
+  border-radius: 14px;
+  padding: 8px 10px;
+}
+
+.species-hdr {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--bark-dark);
+  margin-bottom: 5px;
+}
+
+.preview-species-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 132px;
+  overflow-y: auto;
+}
+
+.species-pill {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  background: #fffaf0;
+  border: 1.5px solid rgba(74, 46, 27, 0.2);
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 0.78rem;
+}
+
+.species-pill small {
+  color: #b83a24;
+  font-weight: 800;
+  font-size: 0.68rem;
+  white-space: nowrap;
+}
+

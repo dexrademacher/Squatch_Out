@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { TILE_SIZE, LANE_OFFSET } from '../data/levels.js';
+import { TILE_SIZE, MAX_LATERAL } from '../data/levels.js';
 
-// Create a crisp 4-band storybook toon gradient texture
+// =====================================================================
+// TOON SHADING & STORYBOOK TEXTURE GENERATORS
+// =====================================================================
 let sharedGradientMap = null;
 function getToonGradient() {
   if (sharedGradientMap) return sharedGradientMap;
@@ -29,7 +31,15 @@ export function toonMat(color, extra = {}) {
   });
 }
 
-// Procedural diagonal Seussian striped bark texture
+function backdropMat(color, extra = {}) {
+  return new THREE.MeshToonMaterial({
+    color,
+    gradientMap: getToonGradient(),
+    fog: false,
+    ...extra,
+  });
+}
+
 function createStripedTexture(primaryHex, stripeHex, repeatY = 3) {
   const canvas = document.createElement('canvas');
   canvas.width = 128;
@@ -46,8 +56,7 @@ function createStripedTexture(primaryHex, stripeHex, repeatY = 3) {
     ctx.lineTo(i + 128, 128);
     ctx.stroke();
   }
-  // Ink sketch accent lines
-  ctx.strokeStyle = 'rgba(30, 18, 10, 0.25)';
+  ctx.strokeStyle = 'rgba(30, 18, 10, 0.22)';
   ctx.lineWidth = 3;
   for (let i = -128; i < 256; i += 40) {
     ctx.beginPath();
@@ -64,7 +73,6 @@ function createStripedTexture(primaryHex, stripeHex, repeatY = 3) {
   return tex;
 }
 
-// Procedural mushroom polka-dot texture
 function createPolkaDotTexture(baseHex, dotHex) {
   const canvas = document.createElement('canvas');
   canvas.width = 128;
@@ -74,8 +82,12 @@ function createPolkaDotTexture(baseHex, dotHex) {
   ctx.fillRect(0, 0, 128, 128);
   ctx.fillStyle = dotHex;
   const spots = [
-    [26, 26, 12], [84, 22, 10], [56, 60, 14],
-    [18, 92, 11], [100, 88, 13], [64, 112, 9],
+    [26, 26, 12],
+    [84, 22, 10],
+    [56, 60, 14],
+    [18, 92, 11],
+    [100, 88, 13],
+    [64, 112, 9],
   ];
   for (const [x, y, r] of spots) {
     ctx.beginPath();
@@ -89,7 +101,6 @@ function createPolkaDotTexture(baseHex, dotHex) {
   return tex;
 }
 
-// Procedural red plaid texture for Sasquatch Hunters
 function createPlaidTexture() {
   const canvas = document.createElement('canvas');
   canvas.width = 64;
@@ -112,7 +123,6 @@ function createPlaidTexture() {
   return tex;
 }
 
-// Procedural mossy ground texture
 function createGroundTexture(baseHex, accentHex) {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
@@ -121,8 +131,7 @@ function createGroundTexture(baseHex, accentHex) {
   ctx.fillStyle = baseHex;
   ctx.fillRect(0, 0, 256, 256);
 
-  // Whimsical Seussian grass tufts & speckles
-  for (let i = 0; i < 140; i++) {
+  for (let i = 0; i < 160; i++) {
     const x = Math.random() * 256;
     const y = Math.random() * 256;
     const r = 3 + Math.random() * 8;
@@ -134,13 +143,13 @@ function createGroundTexture(baseHex, accentHex) {
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(18, 18);
+  tex.repeat.set(22, 22);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
-// Procedural 3-lane cobblestone/dirt trail texture
-function createTrailTexture(trailHex, borderHex) {
+// Natural continuous trail surface texture (no 3-lane stripes!)
+function createTrailTexture(trailHex, borderHex, biomeKey) {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 256;
@@ -148,30 +157,51 @@ function createTrailTexture(trailHex, borderHex) {
   ctx.fillStyle = trailHex;
   ctx.fillRect(0, 0, 256, 256);
 
-  // Subtle pebble dots
-  ctx.fillStyle = 'rgba(110, 74, 36, 0.14)';
-  for (let i = 0; i < 90; i++) {
-    ctx.beginPath();
-    ctx.ellipse(Math.random() * 256, Math.random() * 256, 4 + Math.random() * 6, 2 + Math.random() * 4, Math.random() * Math.PI, 0, Math.PI * 2);
-    ctx.fill();
+  if (biomeKey === 'seattle') {
+    // Whimsical storybook sidewalk flagstones
+    ctx.strokeStyle = 'rgba(40, 56, 68, 0.22)';
+    ctx.lineWidth = 3;
+    for (let y = 0; y < 256; y += 64) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(256, y);
+      ctx.stroke();
+    }
+    ctx.strokeRect(18, 0, 220, 256);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.fillRect(24, 16, 48, 22);
+    ctx.fillRect(184, 144, 48, 22);
+  } else if (biomeKey === 'rainier') {
+    // Crisp snow-packed alpine trail + ice crystals
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+    for (let i = 0; i < 100; i++) {
+      ctx.beginPath();
+      ctx.arc(Math.random() * 256, Math.random() * 256, 2 + Math.random() * 6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else {
+    // Natural pebbles, cedar bark bits & fern speckles
+    ctx.fillStyle = 'rgba(85, 56, 24, 0.16)';
+    for (let i = 0; i < 120; i++) {
+      ctx.beginPath();
+      ctx.ellipse(
+        Math.random() * 256,
+        Math.random() * 256,
+        3 + Math.random() * 7,
+        2 + Math.random() * 4,
+        Math.random() * Math.PI,
+        0,
+        Math.PI * 2
+      );
+      ctx.fill();
+    }
   }
 
-  // Subtle dashed lane divider hints
-  ctx.strokeStyle = 'rgba(255, 245, 215, 0.35)';
-  ctx.lineWidth = 4;
-  ctx.setLineDash([14, 18]);
-  ctx.beginPath();
-  ctx.moveTo(85, 0);
-  ctx.lineTo(85, 256);
-  ctx.moveTo(171, 0);
-  ctx.lineTo(171, 256);
-  ctx.stroke();
-
-  // Soft mossy trim
+  // Soft mossy/snowy trim along corridor walls
   ctx.fillStyle = borderHex;
-  ctx.globalAlpha = 0.28;
-  ctx.fillRect(0, 0, 12, 256);
-  ctx.fillRect(244, 0, 12, 256);
+  ctx.globalAlpha = 0.34;
+  ctx.fillRect(0, 0, 18, 256);
+  ctx.fillRect(238, 0, 18, 256);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = THREE.RepeatWrapping;
@@ -181,7 +211,7 @@ function createTrailTexture(trailHex, borderHex) {
 }
 
 // =====================================================================
-// HENRY THE SASQUATCH — Meshy AI Animated Rigged Sasquatch GLB + Instant Fallback
+// HENRY THE SASQUATCH — Meshy AI Animated Rigged GLB + Mixamo Bone Overlays
 // =====================================================================
 let cachedHenryGLTF = null;
 let henryGLBPromise = null;
@@ -219,153 +249,71 @@ export function createHenryModel() {
   const glbHolder = new THREE.Group();
   bodyPivot.add(glbHolder);
 
-  const furOrange = toonMat('#d9782d');
-  const furDark = toonMat('#a64d17');
-  const furInk = toonMat('#381a0a');
-  const skinPeach = toonMat('#edc497');
-  const eyeWhite = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+  // Instant procedural fallback (matching Meshy chocolate/tan palette!)
+  const furChoc = toonMat('#5c341e');
+  const furTan = toonMat('#8a5836');
+  const furInk = toonMat('#29150b');
+  const skinPeach = toonMat('#d5b597');
+  const eyeSage = new THREE.MeshBasicMaterial({ color: '#a8c2a5' });
   const eyePupil = new THREE.MeshBasicMaterial({ color: '#1b120e' });
 
-  // Torso (slightly hunched forward, shaggy pear shape)
   const torso = new THREE.Group();
   torso.position.set(0, 2.35, 0);
   fallbackGroup.add(torso);
 
-  const torsoCore = new THREE.Mesh(new THREE.CapsuleGeometry(0.62, 1.05, 8, 12), furOrange);
+  const torsoCore = new THREE.Mesh(new THREE.CapsuleGeometry(0.65, 1.05, 8, 12), furChoc);
   torsoCore.castShadow = true;
   torso.add(torsoCore);
 
-  // Shaggy spiky fur tufts around shoulders & back (signature Henry look!)
-  const tuftGeo = new THREE.ConeGeometry(0.2, 0.65, 5);
-  const tuftCoords = [
-    // Swept-back mane tufts
-    [0, 0.72, -0.45, -1.1, 0, 0],
-    [-0.28, 0.68, -0.42, -1.0, 0.2, 0.3],
-    [0.28, 0.68, -0.42, -1.0, -0.2, -0.3],
-    [0, 0.45, -0.58, -1.25, 0, 0],
-    [-0.38, 0.38, -0.42, -1.0, 0.35, 0.45],
-    [0.38, 0.38, -0.42, -1.0, -0.35, -0.45],
-    // Side hip & chest shaggy spikes
-    [-0.58, 0.1, 0, 0, 0, 1.3],
-    [0.58, 0.1, 0, 0, 0, -1.3],
-    [-0.55, -0.35, -0.15, -0.3, 0, 1.4],
-    [0.55, -0.35, -0.15, -0.3, 0, -1.4],
-    [0, -0.45, -0.52, -1.3, 0, 0],
-  ];
-  tuftCoords.forEach(([x, y, z, rx, ry, rz], idx) => {
-    const spike = new THREE.Mesh(tuftGeo, idx % 3 === 0 ? furDark : furOrange);
-    spike.position.set(x, y, z);
-    spike.rotation.set(rx, ry, rz);
-    spike.castShadow = true;
-    torso.add(spike);
-  });
-
-  // Head
   const head = new THREE.Group();
   head.position.set(0, 1.05, 0.12);
   torso.add(head);
 
-  const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.56, 14, 12), furOrange);
-  cranium.scale.set(0.95, 1.05, 0.96);
+  const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.56, 14, 12), furChoc);
   cranium.castShadow = true;
   head.add(cranium);
 
-  // Crown spiky tufts & windswept hair flying back (exact Drive silhouette!)
-  const headTufts = [
-    [0, 0.56, -0.08, -0.5, 0, 0],
-    [-0.22, 0.5, -0.15, -0.65, 0, 0.35],
-    [0.22, 0.5, -0.15, -0.65, 0, -0.35],
-    [0, 0.32, -0.52, -1.3, 0, 0],
-    [-0.28, 0.2, -0.48, -1.15, 0.2, 0.4],
-    [0.28, 0.2, -0.48, -1.15, -0.2, -0.4],
-    [-0.45, 0.05, -0.1, 0, 0, 1.15],
-    [0.45, 0.05, -0.1, 0, 0, -1.15],
-  ];
-  headTufts.forEach(([x, y, z, rx, ry, rz], i) => {
-    const t = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.55, 5), i % 2 === 0 ? furOrange : furDark);
-    t.position.set(x, y, z);
-    t.rotation.set(rx, ry, rz);
-    head.add(t);
-  });
+  const browRidge = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.2, 0.28), furInk);
+  browRidge.position.set(0, 0.24, 0.42);
+  head.add(browRidge);
 
-  // Wide friendly peach-tan snout (signature Henry smile!)
   const snout = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 10), skinPeach);
-  snout.scale.set(1.18, 0.78, 0.85);
-  snout.position.set(0, -0.12, 0.42);
+  snout.scale.set(1.18, 0.68, 0.85);
+  snout.position.set(0, -0.14, 0.42);
   head.add(snout);
 
-  // Smile line
-  const smile = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.035, 6, 14, Math.PI), furInk);
-  smile.position.set(0, -0.14, 0.67);
-  smile.rotation.z = Math.PI;
-  head.add(smile);
+  const fangGeo = new THREE.ConeGeometry(0.05, 0.15, 5);
+  const fL = new THREE.Mesh(fangGeo, new THREE.MeshBasicMaterial({ color: '#faf3e8' }));
+  fL.rotation.x = Math.PI;
+  fL.position.set(-0.14, -0.25, 0.65);
+  const fR = fL.clone();
+  fR.position.x = 0.14;
+  head.add(fL, fR);
 
-  // Cute nostrils
-  const nostrilGeo = new THREE.SphereGeometry(0.035, 6, 6);
-  const nL = new THREE.Mesh(nostrilGeo, furInk);
-  nL.position.set(-0.08, -0.02, 0.72);
-  const nR = new THREE.Mesh(nostrilGeo, furInk);
-  nR.position.set(0.08, -0.02, 0.72);
-  head.add(nL, nR);
+  const eyeGeo = new THREE.SphereGeometry(0.13, 10, 10);
+  const pupGeo = new THREE.SphereGeometry(0.06, 8, 8);
+  const eyeL = new THREE.Mesh(eyeGeo, eyeSage);
+  eyeL.position.set(-0.17, 0.11, 0.48);
+  const pupL = new THREE.Mesh(pupGeo, eyePupil);
+  pupL.position.set(-0.17, 0.11, 0.59);
+  const eyeR = eyeL.clone();
+  eyeR.position.x = 0.17;
+  const pupR = pupL.clone();
+  pupR.position.x = 0.17;
+  head.add(eyeL, pupL, eyeR, pupR);
 
-  // Big bulging expressive cartoon white eyes
-  const eyeGeo = new THREE.SphereGeometry(0.17, 10, 10);
-  const pupilGeo = new THREE.SphereGeometry(0.075, 8, 8);
-  const eyeL = new THREE.Mesh(eyeGeo, eyeWhite);
-  eyeL.scale.set(0.95, 1.18, 0.75);
-  eyeL.position.set(-0.18, 0.16, 0.48);
-  const pupL = new THREE.Mesh(pupilGeo, eyePupil);
-  pupL.position.set(-0.17, 0.16, 0.6);
-
-  const eyeR = new THREE.Mesh(eyeGeo, eyeWhite);
-  eyeR.scale.set(0.95, 1.18, 0.75);
-  eyeR.position.set(0.18, 0.16, 0.48);
-  const pupR = new THREE.Mesh(pupilGeo, eyePupil);
-  pupR.position.set(0.17, 0.16, 0.6);
-
-  // Expressive shaggy eyebrows
-  const browGeo = new THREE.BoxGeometry(0.24, 0.07, 0.09);
-  const browL = new THREE.Mesh(browGeo, furInk);
-  browL.position.set(-0.19, 0.34, 0.5);
-  browL.rotation.z = 0.15;
-  const browR = new THREE.Mesh(browGeo, furInk);
-  browR.position.set(0.19, 0.34, 0.5);
-  browR.rotation.z = -0.15;
-  head.add(eyeL, pupL, eyeR, pupR, browL, browR);
-
-  // Extra-long gangly shaggy arms + peach paddle hands
   function buildArm(side) {
     const pivot = new THREE.Group();
     pivot.position.set(side * 0.74, 0.58, 0);
-
-    const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.18, 0.95, 6, 8), furOrange);
+    const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.19, 0.92, 6, 8), furChoc);
     upper.position.set(side * 0.08, -0.5, 0);
     upper.castShadow = true;
-    pivot.add(upper);
-
-    const lower = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.9, 6, 8), furOrange);
+    const lower = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.88, 6, 8), furTan);
     lower.position.set(side * 0.12, -1.35, 0.08);
-    lower.rotation.x = -0.2;
     lower.castShadow = true;
-    pivot.add(lower);
-
-    // Elbow & wrist fur spikes
-    const sp1 = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.42, 4), furDark);
-    sp1.position.set(side * 0.24, -0.92, -0.1);
-    sp1.rotation.z = -side * 1.1;
-    pivot.add(sp1);
-
-    const sp2 = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.36, 4), furOrange);
-    sp2.position.set(side * 0.24, -1.5, -0.05);
-    sp2.rotation.z = -side * 1.25;
-    pivot.add(sp2);
-
-    // Peach paddle hand
-    const hand = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.38, 0.24), skinPeach);
-    hand.position.set(side * 0.14, -1.96, 0.16);
-    hand.castShadow = true;
-    pivot.add(hand);
-
+    const hand = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.36, 0.24), skinPeach);
+    hand.position.set(side * 0.14, -1.92, 0.16);
+    pivot.add(upper, lower, hand);
     return pivot;
   }
 
@@ -373,37 +321,14 @@ export function createHenryModel() {
   const armR = buildArm(1);
   torso.add(armL, armR);
 
-  // Long skinny shaggy legs + sweeping pointed big feet!
   function buildLeg(side) {
     const pivot = new THREE.Group();
     pivot.position.set(side * 0.34, 1.48, 0);
-
-    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.19, 1.15, 6, 8), furOrange);
+    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 1.15, 6, 8), furChoc);
     leg.position.set(0, -0.68, 0);
-    leg.castShadow = true;
-    pivot.add(leg);
-
-    const spike = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.4, 4), furDark);
-    spike.position.set(side * 0.2, -0.78, -0.1);
-    spike.rotation.z = -side * 1.2;
-    pivot.add(spike);
-
-    // GIANT sweeping pointed Sasquatch foot (emphasized Bigfoot silhouette + padded sole!)
-    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.28, 1.48), furOrange);
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.28, 1.48), furTan);
     foot.position.set(0, -1.38, 0.42);
-    foot.castShadow = true;
-    pivot.add(foot);
-
-    const sole = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.08, 1.32), skinPeach);
-    sole.position.set(0, -1.52, 0.44);
-    pivot.add(sole);
-
-    for (let ti = -2; ti <= 2; ti++) {
-      const toe = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 6), skinPeach);
-      toe.position.set(ti * 0.13, -1.42, 1.18 + (ti === 0 ? 0.08 : 0));
-      pivot.add(toe);
-    }
-
+    pivot.add(leg, foot);
     return pivot;
   }
 
@@ -411,15 +336,13 @@ export function createHenryModel() {
   const legR = buildLeg(1);
   fallbackGroup.add(legL, legR);
 
-  // Anchor on Henry's shoulder/back for riding baby animals!
   const carryAnchor = new THREE.Group();
-  carryAnchor.position.set(0, 2.95, -0.75);
+  carryAnchor.position.set(0, 3.05, -0.78);
   bodyPivot.add(carryAnchor);
 
-  // Drop shadow disc under Henry
   const shadowDisc = new THREE.Mesh(
-    new THREE.CircleGeometry(1.25, 16),
-    new THREE.MeshBasicMaterial({ color: '#1b2b14', transparent: true, opacity: 0.35 })
+    new THREE.CircleGeometry(1.28, 16),
+    new THREE.MeshBasicMaterial({ color: '#1b2b14', transparent: true, opacity: 0.36 })
   );
   shadowDisc.rotation.x = -Math.PI / 2;
   shadowDisc.position.y = 0.06;
@@ -442,13 +365,32 @@ export function createHenryModel() {
     mixer: null,
     actions: {},
     activeAction: null,
+    bones: {},
   };
 
   function attachGLB(gltf) {
     if (!gltf || !gltf.scene) return;
     const model = SkeletonUtils.clone(gltf.scene);
     model.scale.setScalar(2.55);
+
+    const bones = {};
     model.traverse((obj) => {
+      if (obj.isBone) {
+        const clean = obj.name.replace(/^mixamorig:?/i, '');
+        if (/^Hips$/i.test(clean)) bones.hips = obj;
+        else if (/^Spine$/i.test(clean)) bones.spine = obj;
+        else if (/^Spine1$/i.test(clean)) bones.spine1 = obj;
+        else if (/^Spine2$/i.test(clean)) bones.spine2 = obj;
+        else if (/^Head$/i.test(clean)) bones.head = obj;
+        else if (/^LeftArm$/i.test(clean)) bones.leftArm = obj;
+        else if (/^LeftForeArm$/i.test(clean)) bones.leftForeArm = obj;
+        else if (/^RightArm$/i.test(clean)) bones.rightArm = obj;
+        else if (/^RightForeArm$/i.test(clean)) bones.rightForeArm = obj;
+        else if (/^LeftUpLeg$/i.test(clean)) bones.leftUpLeg = obj;
+        else if (/^LeftLeg$/i.test(clean)) bones.leftLeg = obj;
+        else if (/^RightUpLeg$/i.test(clean)) bones.rightUpLeg = obj;
+        else if (/^RightLeg$/i.test(clean)) bones.rightLeg = obj;
+      }
       if (obj.isMesh) {
         obj.castShadow = true;
         obj.receiveShadow = true;
@@ -509,6 +451,7 @@ export function createHenryModel() {
 
     rig.mixer = mixer;
     rig.actions = actions;
+    rig.bones = bones;
     rig.isGLB = true;
   }
 
@@ -536,20 +479,20 @@ export function createFootprintMesh(side = 1) {
     depthWrite: false,
   });
 
-  const sole = new THREE.Mesh(new THREE.CircleGeometry(0.75, 12), mat);
+  const sole = new THREE.Mesh(new THREE.CircleGeometry(0.76, 12), mat);
   sole.rotation.x = -Math.PI / 2;
-  sole.scale.set(0.78, 1.35, 1);
+  sole.scale.set(0.78, 1.38, 1);
   g.add(sole);
 
-  const rim = new THREE.Mesh(new THREE.RingGeometry(0.72, 0.88, 12), rimMat);
+  const rim = new THREE.Mesh(new THREE.RingGeometry(0.73, 0.9, 12), rimMat);
   rim.rotation.x = -Math.PI / 2;
-  rim.scale.set(0.78, 1.35, 1);
+  rim.scale.set(0.78, 1.38, 1);
   g.add(rim);
 
   for (let ti = -2; ti <= 2; ti++) {
     const toe = new THREE.Mesh(new THREE.CircleGeometry(0.15, 8), mat);
     toe.rotation.x = -Math.PI / 2;
-    toe.position.set(ti * 0.22, 0.01, 1.05 + (ti === 0 ? 0.12 : 0));
+    toe.position.set(ti * 0.22, 0.01, 1.06 + (ti === 0 ? 0.12 : 0));
     g.add(toe);
   }
   g.rotation.y = side * 0.12;
@@ -576,12 +519,89 @@ function crossfadeAction(rig, nextAction, duration = 0.18) {
   rig.activeAction = nextAction;
 }
 
+// Reset clip time cleanly to neutral stride frame before adding Mixamo bone deltas
+function resetPoseToStanding(rig, refAction) {
+  if (!refAction || !rig.mixer) return;
+  crossfadeAction(rig, refAction, 0.05);
+  refAction.paused = false;
+  refAction.time = 0.25;
+  rig.mixer.update(0);
+  refAction.paused = true;
+}
+
 export function animateHenry(rig, dt, state) {
-  const { isMoving, isSprinting, isJumping, isSliding, isHiding, stumbleTimer, runCycle } = state;
+  const {
+    isMoving,
+    isSprinting,
+    isJumping,
+    isSliding,
+    isDownhillSliding = false,
+    isUphill = false,
+    isHiding,
+    stumbleTimer,
+    runCycle,
+    lateralTilt = 0,
+    swipeTimer = 0,
+    swipeSide = 1,
+    forageAction = null,
+  } = state;
 
   if (rig.isGLB && rig.mixer) {
     const walkAct = rig.actions.walking || rig.actions.running;
     const runAct = rig.actions.running || rig.actions.walking;
+    const b = rig.bones || {};
+
+    // 1. BLUEBERRY PICKING OR APPLE TREE CLIMBING ANIMATIONS
+    if (forageAction) {
+      resetPoseToStanding(rig, walkAct);
+      const t = forageAction.timer;
+      if (forageAction.type === 'blueberry') {
+        const pickOsc = Math.sin(t * 17);
+        rig.bodyPivot.position.y = THREE.MathUtils.lerp(rig.bodyPivot.position.y, -0.35 + Math.abs(pickOsc) * 0.12, 14 * dt);
+        rig.bodyPivot.rotation.x = THREE.MathUtils.lerp(rig.bodyPivot.rotation.x, 0.34, 14 * dt);
+        rig.bodyPivot.rotation.y = Math.sin(t * 6.5) * 0.18;
+        rig.bodyPivot.rotation.z = THREE.MathUtils.lerp(rig.bodyPivot.rotation.z, 0, 12 * dt);
+        rig.bodyPivot.scale.set(1, 0.94, 1);
+
+        if (b.spine) b.spine.rotation.x += 0.28;
+        if (b.head) b.head.rotation.x += 0.2 + pickOsc * 0.1;
+        if (b.leftArm) b.leftArm.rotation.x -= 0.85 + pickOsc * 0.38;
+        if (b.rightArm) b.rightArm.rotation.x -= 0.85 - pickOsc * 0.38;
+        if (b.leftForeArm) b.leftForeArm.rotation.x -= 0.72 - pickOsc * 0.3;
+        if (b.rightForeArm) b.rightForeArm.rotation.x -= 0.72 + pickOsc * 0.3;
+      } else if (forageAction.type === 'apple') {
+        const p = Math.min(1, forageAction.timer / Math.max(0.01, forageAction.duration));
+        const climbOsc = Math.sin(t * 14);
+        rig.bodyPivot.position.y = THREE.MathUtils.lerp(rig.bodyPivot.position.y, 0, 14 * dt);
+        rig.bodyPivot.rotation.x = p > 0.6 && p < 0.86 ? -0.14 : 0.1;
+        rig.bodyPivot.rotation.y = p > 0.6 && p < 0.86 ? Math.sin(t * 24) * 0.22 : Math.sin(t * 7) * 0.08;
+        rig.bodyPivot.rotation.z = Math.sin(t * 14) * 0.08;
+        rig.bodyPivot.scale.set(1, 1, 1);
+
+        if (p <= 0.62) {
+          // Ascending trunk with alternating overhead grips & knee lifts
+          if (b.leftArm) b.leftArm.rotation.x -= 1.48 + climbOsc * 0.62;
+          if (b.rightArm) b.rightArm.rotation.x -= 1.48 - climbOsc * 0.62;
+          if (b.leftForeArm) b.leftForeArm.rotation.x -= 0.65 - climbOsc * 0.35;
+          if (b.rightForeArm) b.rightForeArm.rotation.x -= 0.65 + climbOsc * 0.35;
+          if (b.leftUpLeg) b.leftUpLeg.rotation.x -= 0.55 - climbOsc * 0.48;
+          if (b.rightUpLeg) b.rightUpLeg.rotation.x -= 0.55 + climbOsc * 0.48;
+          if (b.leftLeg) b.leftLeg.rotation.x += 0.68 - climbOsc * 0.35;
+          if (b.rightLeg) b.rightLeg.rotation.x += 0.68 + climbOsc * 0.35;
+        } else if (p <= 0.86) {
+          // Canopy shake & apple pluck!
+          const shake = Math.sin(t * 28);
+          if (b.leftArm) b.leftArm.rotation.x -= 1.85 + shake * 0.45;
+          if (b.rightArm) b.rightArm.rotation.x -= 1.75 - shake * 0.45;
+          if (b.spine2) b.spine2.rotation.z += shake * 0.16;
+        } else {
+          // Hopping down cleanly
+          if (b.leftArm) b.leftArm.rotation.z -= 0.55;
+          if (b.rightArm) b.rightArm.rotation.z += 0.55;
+        }
+      }
+      return;
+    }
 
     if (isHiding) {
       if (rig.activeAction) rig.activeAction.paused = true;
@@ -594,6 +614,31 @@ export function animateHenry(rig, dt, state) {
       return;
     }
 
+    if (isDownhillSliding) {
+      // Unstoppable Mount Rainier snow-surfing carve stance!
+      resetPoseToStanding(rig, walkAct);
+      rig.bodyPivot.position.y = THREE.MathUtils.lerp(rig.bodyPivot.position.y, -0.45, 14 * dt);
+      rig.bodyPivot.rotation.x = THREE.MathUtils.lerp(rig.bodyPivot.rotation.x, -0.24, 12 * dt);
+      rig.bodyPivot.rotation.y = THREE.MathUtils.lerp(rig.bodyPivot.rotation.y, -lateralTilt * 0.65, 12 * dt);
+      rig.bodyPivot.rotation.z = THREE.MathUtils.lerp(rig.bodyPivot.rotation.z, lateralTilt * 1.45, 12 * dt);
+      rig.bodyPivot.scale.set(1, 0.86, 1);
+
+      if (b.spine) b.spine.rotation.x += 0.25;
+      if (b.leftArm) {
+        b.leftArm.rotation.z -= 0.72;
+        b.leftArm.rotation.x -= 0.45;
+      }
+      if (b.rightArm) {
+        b.rightArm.rotation.z += 0.72;
+        b.rightArm.rotation.x -= 0.45;
+      }
+      if (b.leftUpLeg) b.leftUpLeg.rotation.x -= 0.42;
+      if (b.rightUpLeg) b.rightUpLeg.rotation.x -= 0.56;
+      if (b.leftLeg) b.leftLeg.rotation.x += 0.62;
+      if (b.rightLeg) b.rightLeg.rotation.x += 0.74;
+      return;
+    }
+
     if (isSliding) {
       crossfadeAction(rig, runAct, 0.12);
       if (runAct) {
@@ -603,13 +648,13 @@ export function animateHenry(rig, dt, state) {
       rig.bodyPivot.position.y = THREE.MathUtils.lerp(rig.bodyPivot.position.y, -1.0, 14 * dt);
       rig.bodyPivot.rotation.x = THREE.MathUtils.lerp(rig.bodyPivot.rotation.x, -0.82, 14 * dt);
       rig.bodyPivot.rotation.y = THREE.MathUtils.lerp(rig.bodyPivot.rotation.y, 0, 14 * dt);
-      rig.bodyPivot.rotation.z = THREE.MathUtils.lerp(rig.bodyPivot.rotation.z, 0, 14 * dt);
+      rig.bodyPivot.rotation.z = THREE.MathUtils.lerp(rig.bodyPivot.rotation.z, lateralTilt, 12 * dt);
       rig.bodyPivot.scale.set(1, 0.72, 1);
       rig.mixer.update(dt);
       return;
     }
 
-    if (!isMoving && !isJumping) {
+    if (!isMoving && !isJumping && Math.abs(lateralTilt) < 0.03) {
       crossfadeAction(rig, walkAct, 0.18);
       if (walkAct) {
         walkAct.setEffectiveTimeScale(0);
@@ -621,10 +666,7 @@ export function animateHenry(rig, dt, state) {
       rig.bodyPivot.rotation.z = THREE.MathUtils.lerp(rig.bodyPivot.rotation.z, 0, 10 * dt);
       rig.bodyPivot.scale.set(1, 1 + Math.sin(runCycle * 1.2) * 0.015, 1);
       rig.mixer.update(dt);
-      return;
-    }
-
-    if (isJumping) {
+    } else if (isJumping) {
       crossfadeAction(rig, runAct, 0.14);
       if (runAct) {
         runAct.paused = false;
@@ -633,110 +675,108 @@ export function animateHenry(rig, dt, state) {
       rig.bodyPivot.position.y = THREE.MathUtils.lerp(rig.bodyPivot.position.y, 0, 12 * dt);
       rig.bodyPivot.rotation.x = THREE.MathUtils.lerp(rig.bodyPivot.rotation.x, 0.18, 12 * dt);
       rig.bodyPivot.rotation.y = THREE.MathUtils.lerp(rig.bodyPivot.rotation.y, 0, 12 * dt);
-      rig.bodyPivot.rotation.z = THREE.MathUtils.lerp(rig.bodyPivot.rotation.z, 0, 12 * dt);
+      rig.bodyPivot.rotation.z = THREE.MathUtils.lerp(rig.bodyPivot.rotation.z, lateralTilt, 12 * dt);
       rig.bodyPivot.scale.set(1, 1, 1);
       rig.mixer.update(dt);
-      return;
-    }
-
-    // Moving / Running / Sprinting
-    if (isSprinting) {
+    } else if (isSprinting) {
       crossfadeAction(rig, runAct, 0.18);
       if (runAct) {
         runAct.paused = false;
-        runAct.setEffectiveTimeScale(stumbleTimer > 0 ? 0.75 : 1.35);
+        const speedMul = stumbleTimer > 0 ? 0.75 : isUphill ? 0.92 : 1.38;
+        runAct.setEffectiveTimeScale(speedMul);
       }
-      rig.bodyPivot.rotation.x = THREE.MathUtils.lerp(rig.bodyPivot.rotation.x, stumbleTimer > 0 ? -0.22 : 0.16, 12 * dt);
+      rig.bodyPivot.rotation.x = THREE.MathUtils.lerp(
+        rig.bodyPivot.rotation.x,
+        stumbleTimer > 0 ? -0.22 : isUphill ? 0.28 : 0.16,
+        12 * dt
+      );
+      rig.bodyPivot.position.y = THREE.MathUtils.lerp(rig.bodyPivot.position.y, 0, 12 * dt);
+      rig.bodyPivot.rotation.y = THREE.MathUtils.lerp(rig.bodyPivot.rotation.y, -lateralTilt * 0.45, 12 * dt);
+      rig.bodyPivot.rotation.z =
+        stumbleTimer > 0 ? Math.sin(runCycle * 4.5) * 0.2 : THREE.MathUtils.lerp(rig.bodyPivot.rotation.z, lateralTilt, 12 * dt);
+      rig.bodyPivot.scale.set(1, 1, 1);
+      rig.mixer.update(dt);
     } else {
       crossfadeAction(rig, walkAct, 0.18);
       if (walkAct) {
         walkAct.paused = false;
-        walkAct.setEffectiveTimeScale(stumbleTimer > 0 ? 0.85 : 1.75);
+        const speedMul = stumbleTimer > 0 ? 0.85 : !isMoving ? 0.95 : isUphill ? 1.15 : 1.78;
+        walkAct.setEffectiveTimeScale(speedMul);
       }
-      rig.bodyPivot.rotation.x = THREE.MathUtils.lerp(rig.bodyPivot.rotation.x, stumbleTimer > 0 ? -0.22 : 0.08, 12 * dt);
+      rig.bodyPivot.rotation.x = THREE.MathUtils.lerp(
+        rig.bodyPivot.rotation.x,
+        stumbleTimer > 0 ? -0.22 : isUphill ? 0.24 : 0.08,
+        12 * dt
+      );
+      rig.bodyPivot.position.y = THREE.MathUtils.lerp(rig.bodyPivot.position.y, 0, 12 * dt);
+      rig.bodyPivot.rotation.y = THREE.MathUtils.lerp(rig.bodyPivot.rotation.y, -lateralTilt * 0.45, 12 * dt);
+      rig.bodyPivot.rotation.z =
+        stumbleTimer > 0 ? Math.sin(runCycle * 4.5) * 0.2 : THREE.MathUtils.lerp(rig.bodyPivot.rotation.z, lateralTilt, 12 * dt);
+      rig.bodyPivot.scale.set(1, 1, 1);
+      rig.mixer.update(dt);
     }
 
-    rig.bodyPivot.position.y = THREE.MathUtils.lerp(rig.bodyPivot.position.y, 0, 12 * dt);
-    rig.bodyPivot.rotation.y = THREE.MathUtils.lerp(rig.bodyPivot.rotation.y, 0, 12 * dt);
-    rig.bodyPivot.rotation.z = stumbleTimer > 0 ? Math.sin(runCycle * 4.5) * 0.2 : THREE.MathUtils.lerp(rig.bodyPivot.rotation.z, 0, 10 * dt);
-    rig.bodyPivot.scale.set(1, 1, 1);
-    rig.mixer.update(dt);
+    // Layer Quick-Swipe Raspberry pickup arm sweep AFTER mixer update!
+    if (swipeTimer > 0) {
+      const s = Math.sin(Math.min(1, swipeTimer / 0.36) * Math.PI);
+      const armBone = swipeSide >= 0 ? b.rightArm : b.leftArm;
+      const foreBone = swipeSide >= 0 ? b.rightForeArm : b.leftForeArm;
+      if (armBone) {
+        armBone.rotation.x -= s * 1.15;
+        armBone.rotation.z += swipeSide * s * 0.55;
+      }
+      if (foreBone) {
+        foreBone.rotation.x -= s * 0.72;
+      }
+      if (b.spine2) {
+        b.spine2.rotation.y += swipeSide * s * 0.42;
+      }
+    }
     return;
   }
 
-  // Fallback procedural animation when GLB is still loading
+  // Fallback procedural animation
+  if (forageAction) {
+    rig.bodyPivot.position.y = THREE.MathUtils.lerp(rig.bodyPivot.position.y, forageAction.type === 'blueberry' ? -0.45 : 0, 12 * dt);
+    rig.bodyPivot.rotation.x = forageAction.type === 'blueberry' ? 0.45 : 0.1;
+    const osc = Math.sin(forageAction.timer * 15);
+    rig.armL.rotation.x = -1.2 + osc * 0.55;
+    rig.armR.rotation.x = -1.2 - osc * 0.55;
+    return;
+  }
   if (isHiding) {
     rig.bodyPivot.position.y = THREE.MathUtils.lerp(rig.bodyPivot.position.y, -0.55, 10 * dt);
     rig.bodyPivot.rotation.x = THREE.MathUtils.lerp(rig.bodyPivot.rotation.x, 0.25, 10 * dt);
     rig.torso.rotation.y = Math.sin(runCycle * 0.9) * 0.45;
-    rig.head.rotation.y = Math.sin(runCycle * 1.4) * 0.55;
-    rig.armL.rotation.x = -0.9;
-    rig.armR.rotation.x = -0.9;
-    rig.legL.rotation.x = -0.45;
-    rig.legR.rotation.x = 0.35;
     return;
   }
-
+  if (isDownhillSliding) {
+    rig.bodyPivot.position.y = THREE.MathUtils.lerp(rig.bodyPivot.position.y, -0.55, 12 * dt);
+    rig.bodyPivot.rotation.x = THREE.MathUtils.lerp(rig.bodyPivot.rotation.x, -0.32, 12 * dt);
+    rig.bodyPivot.rotation.z = lateralTilt * 1.3;
+    rig.armL.rotation.z = -0.65;
+    rig.armR.rotation.z = 0.65;
+    return;
+  }
   if (isSliding) {
     rig.bodyPivot.position.y = THREE.MathUtils.lerp(rig.bodyPivot.position.y, -1.15, 14 * dt);
     rig.bodyPivot.rotation.x = THREE.MathUtils.lerp(rig.bodyPivot.rotation.x, -1.1, 14 * dt);
-    rig.armL.rotation.x = 0.8;
-    rig.armR.rotation.x = 0.8;
-    rig.legL.rotation.x = 0.2;
-    rig.legR.rotation.x = -0.25;
-    rig.torso.rotation.y = 0;
     return;
   }
 
-  // Idle breathing when standing still (no auto-forward!)
-  if (!isMoving && !isJumping) {
-    rig.bodyPivot.position.y = THREE.MathUtils.lerp(rig.bodyPivot.position.y, Math.sin(runCycle * 1.2) * 0.06, 10 * dt);
-    rig.bodyPivot.rotation.x = THREE.MathUtils.lerp(rig.bodyPivot.rotation.x, 0.05, 10 * dt);
-    rig.torso.rotation.z = THREE.MathUtils.lerp(rig.torso.rotation.z, 0, 10 * dt);
-    rig.torso.rotation.y = THREE.MathUtils.lerp(rig.torso.rotation.y, 0, 10 * dt);
-    rig.legL.rotation.x = THREE.MathUtils.lerp(rig.legL.rotation.x, 0, 12 * dt);
-    rig.legR.rotation.x = THREE.MathUtils.lerp(rig.legR.rotation.x, 0, 12 * dt);
-    rig.armL.rotation.x = THREE.MathUtils.lerp(rig.armL.rotation.x, 0.08, 10 * dt);
-    rig.armR.rotation.x = THREE.MathUtils.lerp(rig.armR.rotation.x, -0.08, 10 * dt);
-    return;
-  }
-
-  // Emphasized large loping Bigfoot strides!
-  rig.bodyPivot.position.y = THREE.MathUtils.lerp(
-    rig.bodyPivot.position.y,
-    isJumping ? 0.2 : Math.abs(Math.sin(runCycle)) * (isSprinting ? 0.62 : 0.44),
-    14 * dt
-  );
-
-  const leanForward = stumbleTimer > 0 ? -0.35 : isSprinting ? 0.38 : 0.2;
-  rig.bodyPivot.rotation.x = THREE.MathUtils.lerp(rig.bodyPivot.rotation.x, leanForward, 12 * dt);
-
-  if (stumbleTimer > 0) {
-    rig.torso.rotation.z = Math.sin(runCycle * 4.5) * 0.35;
-  } else {
-    rig.torso.rotation.z = THREE.MathUtils.lerp(rig.torso.rotation.z, Math.sin(runCycle) * 0.12, 10 * dt);
-  }
-  rig.torso.rotation.y = Math.sin(runCycle) * (isSprinting ? 0.24 : 0.16);
-  rig.head.rotation.y = -rig.torso.rotation.y * 0.6;
-
-  if (isJumping) {
-    rig.armL.rotation.x = -1.65;
-    rig.armR.rotation.x = -1.35;
-    rig.legL.rotation.x = -0.85;
-    rig.legR.rotation.x = 0.72;
-  } else {
-    const amp = isSprinting ? 1.42 : 1.15;
-    const swing = Math.sin(runCycle) * amp;
-    rig.legL.rotation.x = swing;
-    rig.legR.rotation.x = -swing;
-    rig.armL.rotation.x = -swing * 1.1;
-    rig.armR.rotation.x = swing * 1.1;
-  }
+  const amp = isSprinting ? 1.4 : isMoving ? 1.15 : 0.2;
+  const swing = Math.sin(runCycle) * amp;
+  rig.bodyPivot.position.y = THREE.MathUtils.lerp(rig.bodyPivot.position.y, isMoving ? Math.abs(Math.sin(runCycle)) * 0.44 : 0, 12 * dt);
+  rig.bodyPivot.rotation.x = THREE.MathUtils.lerp(rig.bodyPivot.rotation.x, isMoving ? (isUphill ? 0.3 : 0.2) : 0.04, 12 * dt);
+  rig.bodyPivot.rotation.z = THREE.MathUtils.lerp(rig.bodyPivot.rotation.z, lateralTilt, 12 * dt);
+  rig.legL.rotation.x = swing;
+  rig.legR.rotation.x = -swing;
+  rig.armL.rotation.x = -swing * 1.05 - (swipeTimer > 0 && swipeSide < 0 ? 1.1 : 0);
+  rig.armR.rotation.x = swing * 1.05 - (swipeTimer > 0 && swipeSide >= 0 ? 1.1 : 0);
 }
 
 // =====================================================================
-// SASQUATCH HUNTER — Goofy plaid explorer with pith helmet, giant camera
-// and visible floor searchlight Vision Cone!
+// SASQUATCH HUNTER — Plaid cryptozoologist with Camera & Vision Cone
 // =====================================================================
 export function createHunterModel(visionRange = 25, visionAngle = 0.56) {
   const root = new THREE.Group();
@@ -755,7 +795,6 @@ export function createHunterModel(visionRange = 25, visionAngle = 0.56) {
   const body = new THREE.Group();
   root.add(body);
 
-  // Legs
   const legL = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.72, 6, 8), pantsMat);
   legL.position.set(-0.24, 0.62, 0);
   legL.castShadow = true;
@@ -771,7 +810,6 @@ export function createHunterModel(visionRange = 25, visionAngle = 0.56) {
   legR.add(bootR);
   body.add(legL, legR);
 
-  // Torso (plaid shirt + safari vest)
   const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.38, 1.12, 10), plaidMat);
   torso.position.set(0, 1.56, 0);
   torso.castShadow = true;
@@ -781,13 +819,11 @@ export function createHunterModel(visionRange = 25, visionAngle = 0.56) {
   vest.position.set(0, 1.56, -0.02);
   body.add(vest);
 
-  // Backpack
   const pack = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.8, 0.36), toonMat('#7a6a42'));
   pack.position.set(0, 1.62, -0.46);
   pack.castShadow = true;
   body.add(pack);
 
-  // Head + Beard + Crooked Pith Helmet
   const head = new THREE.Group();
   head.position.set(0, 2.45, 0.04);
   body.add(head);
@@ -813,7 +849,6 @@ export function createHunterModel(visionRange = 25, visionAngle = 0.56) {
   pR.position.x = 0.13;
   head.add(eL, eR, pL, pR);
 
-  // Crooked Seussian Pith Helmet
   const helmet = new THREE.Group();
   helmet.position.set(0, 0.26, 0);
   helmet.rotation.z = 0.12;
@@ -825,7 +860,6 @@ export function createHunterModel(visionRange = 25, visionAngle = 0.56) {
   helmet.add(dome, brim, band);
   head.add(helmet);
 
-  // Arms + Giant Vintage Flash Camera
   const armsPivot = new THREE.Group();
   armsPivot.position.set(0, 1.92, 0.18);
   body.add(armsPivot);
@@ -838,7 +872,6 @@ export function createHunterModel(visionRange = 25, visionAngle = 0.56) {
   armR.rotation.x = Math.PI * 0.42;
   armsPivot.add(armL, armR);
 
-  // Oversized Vintage Camera!
   const cameraGroup = new THREE.Group();
   cameraGroup.position.set(0, -0.05, 0.68);
   const camBox = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.48, 0.42), camBodyMat);
@@ -854,7 +887,6 @@ export function createHunterModel(visionRange = 25, visionAngle = 0.56) {
   cameraGroup.add(camBox, camLens, lensGlass, flashStem, flashBulb);
   armsPivot.add(cameraGroup);
 
-  // Glowing golden aura ring around camera when fleeing with Henry's photo!
   const cameraGlow = new THREE.Mesh(
     new THREE.RingGeometry(0.45, 0.68, 18),
     new THREE.MeshBasicMaterial({ color: '#ffe14d', side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
@@ -863,7 +895,6 @@ export function createHunterModel(visionRange = 25, visionAngle = 0.56) {
   cameraGlow.visible = false;
   cameraGroup.add(cameraGlow);
 
-  // Stunned orbiting stars (shown after Henry steals their camera!)
   const stunGroup = new THREE.Group();
   stunGroup.position.set(0, 3.2, 0);
   stunGroup.visible = false;
@@ -875,31 +906,28 @@ export function createHunterModel(visionRange = 25, visionAngle = 0.56) {
   }
   body.add(stunGroup);
 
-  // Translucent Vision Cone wedge on ground!
   const coneRadius = visionRange;
   const coneShape = new THREE.Shape();
   coneShape.moveTo(0, 0);
-  const halfAngle = visionAngle;
-  const steps = 16;
+  const steps = 18;
   for (let i = 0; i <= steps; i++) {
-    const a = -halfAngle + (i / steps) * (halfAngle * 2);
+    const a = -visionAngle + (i / steps) * (visionAngle * 2);
     coneShape.lineTo(Math.sin(a) * coneRadius, Math.cos(a) * coneRadius);
   }
   coneShape.closePath();
   const coneGeo = new THREE.ShapeGeometry(coneShape);
-  coneGeo.rotateX(Math.PI / 2); // Maps shape +Y to world +Z!
+  coneGeo.rotateX(Math.PI / 2);
   const visionMat = new THREE.MeshBasicMaterial({
     color: '#ffe066',
     transparent: true,
-    opacity: 0.24,
+    opacity: 0.25,
     side: THREE.DoubleSide,
     depthWrite: false,
   });
   const visionCone = new THREE.Mesh(coneGeo, visionMat);
-  visionCone.position.y = 0.14;
+  visionCone.position.y = 0.18;
   root.add(visionCone);
 
-  // Floating "!" or "RUN!" badge beacon above hunter
   const alertBeacon = new THREE.Mesh(
     new THREE.ConeGeometry(0.32, 0.85, 6),
     new THREE.MeshBasicMaterial({ color: '#ff3b3b' })
@@ -926,11 +954,10 @@ export function createHunterModel(visionRange = 25, visionAngle = 0.56) {
 }
 
 // =====================================================================
-// PARKED ESCAPE JEEP — Quirky Seussian wood-paneled turquoise station wagon!
+// PARKED ESCAPE JEEP
 // =====================================================================
 export function createEscapeJeep() {
   const group = new THREE.Group();
-
   const bodyTeal = toonMat('#28a7ad');
   const woodPanel = toonMat('#b8743b');
   const roofCream = toonMat('#f2e5c6');
@@ -938,24 +965,20 @@ export function createEscapeJeep() {
   const wheelMat = toonMat('#28282b');
   const hubMat = toonMat('#e6d2a2');
 
-  // Chassis
   const chassis = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.35, 5.4), bodyTeal);
   chassis.position.set(0, 1.25, 0);
   chassis.castShadow = true;
   group.add(chassis);
 
-  // Wood side panels
   const woodL = new THREE.Mesh(new THREE.BoxGeometry(3.52, 0.72, 3.8), woodPanel);
   woodL.position.set(0, 1.18, -0.15);
   group.add(woodL);
 
-  // Cabin
   const cabin = new THREE.Mesh(new THREE.BoxGeometry(3.05, 1.3, 3.3), roofCream);
   cabin.position.set(0, 2.52, -0.45);
   cabin.castShadow = true;
   group.add(cabin);
 
-  // Windows
   const windshield = new THREE.Mesh(new THREE.BoxGeometry(2.75, 0.9, 3.4), glassMat);
   windshield.position.set(0, 2.5, -0.45);
   group.add(windshield);
@@ -963,7 +986,6 @@ export function createEscapeJeep() {
   sideWin.position.set(0, 2.5, -0.45);
   group.add(sideWin);
 
-  // Luggage + spinning SQUATCH RADAR dish on roof!
   const bag = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.55, 1.5), toonMat('#c45b43'));
   bag.position.set(0, 3.42, -0.95);
   group.add(bag);
@@ -983,28 +1005,16 @@ export function createEscapeJeep() {
   radarPivot.add(radarPole, radarDish, radarTip);
   group.add(radarPivot);
 
-  // Headlights
-  const lightGeo = new THREE.CylinderGeometry(0.28, 0.28, 0.16, 10);
-  lightGeo.rotateX(Math.PI / 2);
-  const hlMat = new THREE.MeshBasicMaterial({ color: '#fff4a8' });
-  const hlL = new THREE.Mesh(lightGeo, hlMat);
-  hlL.position.set(-1.1, 1.3, 2.72);
-  const hlR = hlL.clone();
-  hlR.position.x = 1.1;
-  group.add(hlL, hlR);
-
-  // Chunky cartoon wheels
   const wheelGeo = new THREE.CylinderGeometry(0.68, 0.68, 0.52, 14);
   wheelGeo.rotateZ(Math.PI / 2);
   const hubGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.56, 10);
   hubGeo.rotateZ(Math.PI / 2);
-  const wheelOffsets = [
+  for (const [wx, wy, wz] of [
     [-1.78, 0.7, 1.65],
     [1.78, 0.7, 1.65],
     [-1.78, 0.7, -1.65],
     [1.78, 0.7, -1.65],
-  ];
-  for (const [wx, wy, wz] of wheelOffsets) {
+  ]) {
     const w = new THREE.Mesh(wheelGeo, wheelMat);
     w.position.set(wx, wy, wz);
     w.castShadow = true;
@@ -1013,7 +1023,6 @@ export function createEscapeJeep() {
     group.add(w, h);
   }
 
-  // Danger beacon ring (flashes bright red during Chase Mode!)
   const dangerBeacon = new THREE.Mesh(
     new THREE.CylinderGeometry(0.25, 2.4, 14, 14, 1, true),
     new THREE.MeshBasicMaterial({
@@ -1032,103 +1041,182 @@ export function createEscapeJeep() {
 }
 
 // =====================================================================
-// ADORABLE SEUSSIAN BABY & PARENT ANIMALS
+// 14 ENDANGERED WASHINGTON STATE WILDLIFE 3D MODELS
 // =====================================================================
 export function createAnimalModel(species, isParent = false) {
   const group = new THREE.Group();
-  const scale = isParent ? 1.55 : 0.88;
+  const scale = isParent ? 1.56 : 0.92;
   group.scale.setScalar(scale);
 
   const mainMat = toonMat(species.color);
   const accMat = toonMat(species.accent);
   const eyeWhite = new THREE.MeshBasicMaterial({ color: '#ffffff' });
   const pupil = new THREE.MeshBasicMaterial({ color: '#1a120f' });
+  const shape = species.shape || 'owl';
 
-  // Plump rounded body
-  const body = new THREE.Mesh(new THREE.SphereGeometry(0.68, 12, 10), mainMat);
-  body.scale.set(1, 0.95, 1.08);
+  if (shape === 'butterfly') {
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.18, 0.95, 6, 8), accMat);
+    body.position.y = 1.05;
+    body.rotation.x = 0.2;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), accMat);
+    head.position.set(0, 1.55, 0.14);
+    const wingGeo = new THREE.BoxGeometry(0.95, 0.85, 0.08);
+    const spotMat = toonMat('#ffda47');
+    const wingL = new THREE.Group();
+    wingL.position.set(-0.1, 1.15, 0);
+    const wlMesh = new THREE.Mesh(wingGeo, mainMat);
+    wlMesh.position.set(-0.52, 0.15, 0);
+    const wlDot = new THREE.Mesh(new THREE.SphereGeometry(0.22, 6, 6), spotMat);
+    wlDot.position.set(-0.56, 0.25, 0.05);
+    wingL.add(wlMesh, wlDot);
+
+    const wingR = new THREE.Group();
+    wingR.position.set(0.1, 1.15, 0);
+    const wrMesh = new THREE.Mesh(wingGeo, mainMat);
+    wrMesh.position.set(0.52, 0.15, 0);
+    const wrDot = new THREE.Mesh(new THREE.SphereGeometry(0.22, 6, 6), spotMat);
+    wrDot.position.set(0.56, 0.25, 0.05);
+    wingR.add(wrMesh, wrDot);
+
+    group.add(body, head, wingL, wingR);
+    group.userData = { wingL, wingR };
+    return group;
+  }
+
+  if (shape === 'turtle') {
+    const shell = new THREE.Mesh(new THREE.SphereGeometry(0.82, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.56), mainMat);
+    shell.scale.set(1.05, 0.82, 1.2);
+    shell.position.y = 0.42;
+    shell.castShadow = true;
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.76, 0.14, 6, 14), accMat);
+    rim.rotation.x = Math.PI / 2;
+    rim.position.y = 0.42;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), toonMat('#5c8244'));
+    head.position.set(0, 0.68, 0.92);
+    const eL = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 6), eyeWhite);
+    eL.position.set(-0.14, 0.78, 1.12);
+    const eR = eL.clone();
+    eR.position.x = 0.14;
+    group.add(shell, rim, head, eL, eR);
+    return group;
+  }
+
+  if (shape === 'frog') {
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.68, 12, 8), mainMat);
+    body.scale.set(1.12, 0.75, 1.05);
+    body.position.y = 0.52;
+    body.castShadow = true;
+    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 8), accMat);
+    belly.position.set(0, 0.42, 0.25);
+    const eL = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), eyeWhite);
+    eL.position.set(-0.26, 0.98, 0.38);
+    const pL = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 6), pupil);
+    pL.position.set(-0.26, 1.0, 0.55);
+    const eR = eL.clone();
+    eR.position.x = 0.26;
+    const pR = pL.clone();
+    pR.position.x = 0.26;
+    group.add(body, belly, eL, pL, eR, pR);
+    return group;
+  }
+
+  // Standard Plump Dr. Seuss Body + Head
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.66, 12, 10), mainMat);
+  body.scale.set(1, 0.94, 1.08);
   body.position.y = 0.65;
   body.castShadow = true;
   group.add(body);
 
-  // Cute belly patch
-  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.48, 10, 8), accMat);
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.47, 10, 8), accMat);
   belly.position.set(0, 0.56, 0.32);
   group.add(belly);
 
-  // Head
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.52, 12, 10), mainMat);
-  head.position.set(0, 1.32, 0.16);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 10), mainMat);
+  head.position.set(0, 1.3, 0.16);
   head.castShadow = true;
   group.add(head);
 
-  // Big sparkly eyes
   const eL = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 8), eyeWhite);
-  eL.position.set(-0.2, 1.4, 0.56);
+  eL.position.set(-0.19, 1.38, 0.54);
   const eR = eL.clone();
-  eR.position.x = 0.2;
+  eR.position.x = 0.19;
   const pL = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), pupil);
-  pL.position.set(-0.2, 1.4, 0.67);
+  pL.position.set(-0.19, 1.38, 0.65);
   const pR = pL.clone();
-  pR.position.x = 0.2;
+  pR.position.x = 0.19;
   group.add(eL, eR, pL, pR);
 
-  // Species-specific whimsical ears / wings / tails
-  if (species.id === '1') {
-    // Puff-Owl: beak + ear tufts + plump wings
-    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.28, 4), toonMat('#ffaa2b'));
+  if (shape === 'owl' || shape === 'seabird' || shape === 'puffin' || shape === 'lark' || shape === 'ptarmigan') {
+    const beakCol = shape === 'puffin' ? '#ff6f1a' : '#ffaa2b';
+    const beak = new THREE.Mesh(new THREE.ConeGeometry(shape === 'puffin' ? 0.22 : 0.12, shape === 'puffin' ? 0.42 : 0.28, 4), toonMat(beakCol));
     beak.rotation.x = Math.PI / 2;
-    beak.position.set(0, 1.24, 0.68);
-    const tuftL = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.35, 5), accMat);
-    tuftL.position.set(-0.34, 1.78, 0.12);
-    tuftL.rotation.z = 0.3;
+    beak.position.set(0, 1.24, 0.66);
+    const plumeColor = shape === 'puffin' ? '#ffd94a' : shape === 'lark' ? '#ffdf4d' : species.accent;
+    const tuftL = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.36, 5), toonMat(plumeColor));
+    tuftL.position.set(-0.34, 1.74, 0.1);
+    tuftL.rotation.z = 0.42;
     const tuftR = tuftL.clone();
     tuftR.position.x = 0.34;
-    tuftR.rotation.z = -0.3;
-    group.add(beak, tuftL, tuftR);
-  } else if (species.id === '2') {
-    // Swirl-Fox: tall pointy ears + snout + giant fluffy tail
-    const earGeo = new THREE.ConeGeometry(0.18, 0.55, 5);
+    tuftR.rotation.z = -0.42;
+    const wingL = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 6), mainMat);
+    wingL.scale.set(0.45, 0.9, 0.7);
+    wingL.position.set(-0.66, 0.72, 0.02);
+    const wingR = wingL.clone();
+    wingR.position.x = 0.66;
+    group.add(beak, tuftL, tuftR, wingL, wingR);
+  } else if (shape === 'rabbit') {
+    const earGeo = new THREE.CapsuleGeometry(0.12, 0.54, 4, 6);
     const earL = new THREE.Mesh(earGeo, mainMat);
-    earL.position.set(-0.28, 1.86, 0.1);
+    earL.position.set(-0.22, 1.92, 0.08);
+    earL.rotation.z = 0.18;
+    const earR = earL.clone();
+    earR.position.x = 0.22;
+    earR.rotation.z = -0.18;
+    const tail = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), accMat);
+    tail.position.set(0, 0.56, -0.68);
+    group.add(earL, earR, tail);
+  } else if (shape === 'fox' || shape === 'wolf' || shape === 'fisher') {
+    const earGeo = new THREE.ConeGeometry(0.18, 0.52, 5);
+    const earL = new THREE.Mesh(earGeo, mainMat);
+    earL.position.set(-0.28, 1.84, 0.1);
     earL.rotation.z = 0.18;
     const earR = earL.clone();
     earR.position.x = 0.28;
     earR.rotation.z = -0.18;
-    const snout = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.42, 6), accMat);
+    const snout = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.44, 6), accMat);
     snout.rotation.x = Math.PI / 2;
-    snout.position.set(0, 1.22, 0.68);
-    const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 0.72, 6, 8), mainMat);
-    tail.position.set(0, 0.78, -0.78);
-    tail.rotation.x = -0.7;
+    snout.position.set(0, 1.22, 0.66);
+    const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, shape === 'fisher' ? 0.95 : 0.72, 6, 8), mainMat);
+    tail.position.set(0, 0.78, -0.8);
+    tail.rotation.x = -0.75;
     const tailTip = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), accMat);
-    tailTip.position.set(0, 1.08, -1.06);
+    tailTip.position.set(0, 1.12, -1.12);
     group.add(earL, earR, snout, tail, tailTip);
-  } else if (species.id === '3') {
-    // Bouncy-Fawn: long ears + tiny golden antlers
-    const earGeo = new THREE.CapsuleGeometry(0.1, 0.36, 4, 6);
-    const earL = new THREE.Mesh(earGeo, mainMat);
-    earL.position.set(-0.42, 1.72, 0.08);
-    earL.rotation.z = 0.55;
+  } else if (shape === 'lynx') {
+    const earL = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.5, 5), mainMat);
+    earL.position.set(-0.3, 1.82, 0.1);
+    const earTipL = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.26, 4), accMat);
+    earTipL.position.set(-0.3, 2.12, 0.1);
     const earR = earL.clone();
-    earR.position.x = 0.42;
-    earR.rotation.z = -0.55;
-    const antL = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.42, 5), accMat);
-    antL.position.set(-0.18, 1.9, 0.12);
-    antL.rotation.z = 0.22;
-    const antR = antL.clone();
-    antR.position.x = 0.18;
-    antR.rotation.z = -0.22;
-    group.add(earL, earR, antL, antR);
+    earR.position.x = 0.3;
+    const earTipR = earTipL.clone();
+    earTipR.position.x = 0.3;
+    const whiskerL = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.34, 4), mainMat);
+    whiskerL.rotation.z = 1.1;
+    whiskerL.position.set(-0.48, 1.22, 0.25);
+    const whiskerR = whiskerL.clone();
+    whiskerR.rotation.z = -1.1;
+    whiskerR.position.x = 0.48;
+    group.add(earL, earTipL, earR, earTipR, whiskerL, whiskerR);
   } else {
-    // Tuft-Bear: round fuzzy ears + tan muzzle
-    const earGeo = new THREE.SphereGeometry(0.2, 8, 8);
+    // Bear (Grizzly!)
+    const earGeo = new THREE.SphereGeometry(0.21, 8, 8);
     const earL = new THREE.Mesh(earGeo, mainMat);
     earL.position.set(-0.36, 1.72, 0.1);
     const earR = earL.clone();
     earR.position.x = 0.36;
-    const muz = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), accMat);
-    muz.position.set(0, 1.22, 0.58);
+    const muz = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), accMat);
+    muz.position.set(0, 1.2, 0.58);
     group.add(earL, earR, muz);
   }
 
@@ -1136,54 +1224,86 @@ export function createAnimalModel(species, isParent = false) {
 }
 
 // =====================================================================
-// CURVY DR. SEUSS TRUFFULA TREE & HIDING TREE
+// EXTENSIVE DR. SEUSS PNW FLORA: Evergreens, Ferns, Mushrooms & City Blocks
 // =====================================================================
-function createCurvySeussTree(barkMat, canopyColors, seed, isHidingTree = false) {
+function createSeussEvergreen(barkMat, canopyColors, seed, options = {}) {
+  const { isHidingTree = false, biomeKey = 'chuckanut' } = options;
   const group = new THREE.Group();
-  const bendX = isHidingTree ? 0.5 : (Math.sin(seed * 12.7) * 1.4);
-  const bendZ = isHidingTree ? 0.35 : (Math.cos(seed * 9.3) * 1.4);
-  const height = isHidingTree ? 10.5 : (9.5 + (seed % 5) * 1.6);
+  const bendX = isHidingTree ? 0.5 : Math.sin(seed * 12.7) * 1.45;
+  const bendZ = isHidingTree ? 0.35 : Math.cos(seed * 9.3) * 1.45;
+  const height = isHidingTree ? 10.6 : 10.5 + (seed % 5) * 1.9;
 
   const curve = new THREE.CatmullRomCurve3([
     new THREE.Vector3(0, 0, 0),
     new THREE.Vector3(bendX * 0.45, height * 0.34, bendZ * 0.35),
     new THREE.Vector3(-bendX * 0.35, height * 0.68, -bendZ * 0.25),
-    new THREE.Vector3(bendX * 0.25, height, bendZ * 0.2),
+    new THREE.Vector3(bendX * 0.32, height, bendZ * 0.24),
   ]);
 
-  const radius = isHidingTree ? 1.15 : (0.62 + (seed % 3) * 0.16);
+  const radius = isHidingTree ? 1.15 : 0.62 + (seed % 3) * 0.16;
   const trunkGeo = new THREE.TubeGeometry(curve, 12, radius, 8, false);
   const trunk = new THREE.Mesh(trunkGeo, barkMat);
   trunk.castShadow = true;
   trunk.receiveShadow = true;
   group.add(trunk);
 
-  // Fluffy Truffula pom-pom canopy cluster at top!
-  const top = curve.getPoint(1);
   const mainColor = isHidingTree ? '#26d99a' : canopyColors[Math.floor(seed) % canopyColors.length];
   const canopyMat = toonMat(mainColor);
-  const puffOffsets = [
-    [0, 0.5, 0, isHidingTree ? 3.2 : 2.9],
-    [1.8, -0.3, 0.9, 2.0],
-    [-1.7, -0.2, -0.8, 2.1],
-    [0.5, 1.5, -1.1, 1.85],
-    [-0.7, 1.3, 1.2, 1.75],
-  ];
-  for (const [px, py, pz, pr] of puffOffsets) {
-    const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(pr, 1), canopyMat);
-    puff.position.set(top.x + px, top.y + py, top.z + pz);
-    puff.castShadow = true;
-    group.add(puff);
+
+  // Evergreens get tiered Dr. Seuss conical bough skirts + crooked Hemlock tip!
+  const useEvergreen = isHidingTree || seed % 4 !== 0;
+  if (useEvergreen) {
+    const tiers = isHidingTree ? 3 : 3 + (seed % 2);
+    for (let ti = 0; ti < tiers; ti++) {
+      const frac = 0.46 + (ti / tiers) * 0.56;
+      const pt = curve.getPoint(Math.min(1, frac));
+      const coneR = (isHidingTree ? 3.5 : 3.2) * (1 - ti * 0.22);
+      const coneH = 3.6 - ti * 0.45;
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(coneR, coneH, 9), canopyMat);
+      cone.position.set(pt.x, pt.y + 0.5, pt.z);
+      cone.rotation.z = Math.sin(seed + ti) * 0.08;
+      cone.castShadow = true;
+      group.add(cone);
+
+      if (biomeKey === 'rainier') {
+        const snowCap = new THREE.Mesh(new THREE.ConeGeometry(coneR * 0.72, coneH * 0.48, 9), toonMat('#eef8ff'));
+        snowCap.position.set(pt.x, pt.y + coneH * 0.28 + 0.5, pt.z);
+        group.add(snowCap);
+      } else if (biomeKey === 'olympic' && ti === 0 && !isHidingTree) {
+        // Hanging moss festoons on Sitka Spruce!
+        const moss = new THREE.Mesh(new THREE.ConeGeometry(0.45, 2.2, 6), toonMat('#7ee081'));
+        moss.rotation.x = Math.PI;
+        moss.position.set(pt.x + 1.6, pt.y - 1.2, pt.z);
+        group.add(moss);
+      }
+    }
+    const tip = curve.getPoint(1);
+    const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.65, 8, 8), canopyMat);
+    tuft.position.set(tip.x + 0.4, tip.y + 2.6, tip.z);
+    group.add(tuft);
+  } else {
+    // Classic Truffula Beargrass pom-pom accent
+    const top = curve.getPoint(1);
+    for (const [px, py, pz, pr] of [
+      [0, 0.5, 0, 2.9],
+      [1.7, -0.3, 0.8, 1.9],
+      [-1.6, -0.2, -0.8, 2.0],
+      [0.4, 1.5, -1.0, 1.7],
+    ]) {
+      const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(pr, 1), canopyMat);
+      puff.position.set(top.x + px, top.y + py, top.z + pz);
+      puff.castShadow = true;
+      group.add(puff);
+    }
   }
 
-  // If this is a Hiding Tree, add an inviting glowing emerald hide zone ring!
   if (isHidingTree) {
     const ring = new THREE.Mesh(
       new THREE.RingGeometry(2.1, 2.65, 24),
       new THREE.MeshBasicMaterial({
         color: '#4effb8',
         transparent: true,
-        opacity: 0.72,
+        opacity: 0.75,
         side: THREE.DoubleSide,
       })
     );
@@ -1196,7 +1316,22 @@ function createCurvySeussTree(barkMat, canopyColors, seed, isHidingTree = false)
   return group;
 }
 
-// Oversized Seussian polka-dot mushroom
+function createSwordFern(scale = 1) {
+  const g = new THREE.Group();
+  const mat = toonMat('#38b54a');
+  const frondGeo = new THREE.ConeGeometry(0.28, 1.75, 5);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const f = new THREE.Mesh(frondGeo, mat);
+    f.rotation.z = -Math.PI * 0.34;
+    f.rotation.y = a;
+    f.position.set(Math.cos(a) * 0.45, 0.45, Math.sin(a) * 0.45);
+    g.add(f);
+  }
+  g.scale.setScalar(scale);
+  return g;
+}
+
 function createMushroom(capColor, scale = 1) {
   const g = new THREE.Group();
   const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.45, 1.3, 8), toonMat('#f7eed8'));
@@ -1214,48 +1349,171 @@ function createMushroom(capColor, scale = 1) {
 }
 
 // =====================================================================
-// COLLECTIBLES: Snazzle-Berries & Golden Honey-Cones
+// PNW FORAGING MESHES: Raspberry (Swipe), Blueberry (Pick), Washington Apple Tree (Climb)
 // =====================================================================
-export function createBerryMesh(isHoney = false) {
+export function createForageMesh(foodType = 'raspberry', barkMat = null) {
   const g = new THREE.Group();
-  if (isHoney) {
-    const cone = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.82, 1),
-      toonMat('#ffca28', { emissive: '#ff9800', emissiveIntensity: 0.45 })
+
+  if (foodType === 'blueberry') {
+    // Rich indigo-green Dr. Seuss Blueberry Bush + plump cobalt berries + ground harvest ring
+    const bushMat = toonMat('#1c6e58');
+    const dome1 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.55, 1), bushMat);
+    dome1.scale.set(1.15, 0.92, 1.15);
+    dome1.position.y = 1.2;
+    dome1.castShadow = true;
+    const dome2 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.05, 1), toonMat('#248c6f'));
+    dome2.position.set(0.65, 1.65, -0.35);
+    const dome3 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.95, 1), toonMat('#248c6f'));
+    dome3.position.set(-0.62, 1.5, 0.42);
+    g.add(dome1, dome2, dome3);
+
+    const berriesGroup = new THREE.Group();
+    const blueMat = toonMat('#3874ff', { emissive: '#1438a8', emissiveIntensity: 0.48 });
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 8), blueMat);
+      b.position.set(Math.cos(a) * 1.15, 1.35 + (i % 3) * 0.36, Math.sin(a) * 1.15);
+      berriesGroup.add(b);
+    }
+    g.add(berriesGroup);
+
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(2.6, 3.15, 24),
+      new THREE.MeshBasicMaterial({ color: '#619bff', transparent: true, opacity: 0.72, side: THREE.DoubleSide })
     );
-    cone.scale.set(0.85, 1.25, 0.85);
-    const halo = new THREE.Mesh(
-      new THREE.TorusGeometry(1.02, 0.08, 6, 18),
-      new THREE.MeshBasicMaterial({ color: '#fff3a1', transparent: true, opacity: 0.85 })
-    );
-    g.add(cone, halo);
-  } else {
-    const berryMat = toonMat('#ff3b9a', { emissive: '#c4126b', emissiveIntensity: 0.38 });
-    const core = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 8), berryMat);
-    const top1 = new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 6), berryMat);
-    top1.position.set(0.22, 0.16, 0.12);
-    const top2 = top1.clone();
-    top2.position.set(-0.22, 0.14, -0.1);
-    const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.34, 4), toonMat('#3ed96d'));
-    leaf.position.y = 0.52;
-    leaf.rotation.x = 0.25;
-    g.add(core, top1, top2, leaf);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.14;
+    g.add(ring);
+
+    g.userData = { berriesGroup, progressRing: ring };
+    return g;
   }
+
+  if (foodType === 'apple') {
+    // Climbable Crooked Dr. Seuss Washington Apple Tree!
+    const tBark = barkMat || toonMat('#7a4526');
+    const trunkCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(0.45, 2.8, 0.2),
+      new THREE.Vector3(-0.3, 5.2, -0.15),
+      new THREE.Vector3(0.15, 7.2, 0),
+    ]);
+    const trunk = new THREE.Mesh(new THREE.TubeGeometry(trunkCurve, 10, 0.72, 8, false), tBark);
+    trunk.castShadow = true;
+    g.add(trunk);
+
+    const canopyGroup = new THREE.Group();
+    canopyGroup.position.set(0.15, 7.5, 0);
+    const leafMat = toonMat('#34ba58');
+    for (const [cx, cy, cz, cr] of [
+      [0, 0.4, 0, 2.75],
+      [1.7, -0.35, 0.85, 1.85],
+      [-1.6, -0.25, -0.8, 1.9],
+      [0.35, 1.5, -0.95, 1.65],
+    ]) {
+      const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(cr, 1), leafMat);
+      puff.position.set(cx, cy, cz);
+      puff.castShadow = true;
+      canopyGroup.add(puff);
+    }
+
+    const applesGroup = new THREE.Group();
+    const appleMat = toonMat('#ff2b3a', { emissive: '#a80f1c', emissiveIntensity: 0.42 });
+    const stemMat = toonMat('#3ed96d');
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const ap = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 8), appleMat);
+      ap.position.set(Math.cos(a) * 2.1, -0.4 + (i % 2) * 0.9, Math.sin(a) * 2.1);
+      const lf = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.25, 4), stemMat);
+      lf.position.y = 0.42;
+      ap.add(lf);
+      applesGroup.add(ap);
+    }
+    canopyGroup.add(applesGroup);
+    g.add(canopyGroup);
+
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(2.8, 3.55, 24),
+      new THREE.MeshBasicMaterial({ color: '#ff5252', transparent: true, opacity: 0.78, side: THREE.DoubleSide })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.14;
+    g.add(ring);
+
+    g.userData = { canopyGroup, applesGroup, progressRing: ring };
+    return g;
+  }
+
+  // Wild Pacific Raspberry (Quick-Swipe!)
+  const berriesGroup = new THREE.Group();
+  const raspMat = toonMat('#ff2b7a', { emissive: '#b81150', emissiveIntensity: 0.44 });
+  const c = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 8), raspMat);
+  const d1 = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 6), raspMat);
+  d1.position.set(0.24, 0.18, 0.12);
+  const d2 = d1.clone();
+  d2.position.set(-0.24, 0.16, -0.1);
+  const d3 = d1.clone();
+  d3.position.set(0.02, -0.16, 0.24);
+  const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.38, 4), toonMat('#38d664'));
+  leaf.position.y = 0.56;
+  leaf.rotation.x = 0.22;
+  berriesGroup.add(c, d1, d2, d3, leaf);
+  g.add(berriesGroup);
+  g.userData = { berriesGroup };
+  return g;
+}
+
+export function createBerryMesh(isHoney = false) {
+  return createForageMesh(isHoney ? 'blueberry' : 'raspberry');
+}
+
+// =====================================================================
+// SEATTLE CROWD PEDESTRIANS (Raincoats, Beanies, Coffee Cups!)
+// =====================================================================
+export function createPedestrianModel(seed = 1) {
+  const g = new THREE.Group();
+  const coatColors = ['#ffbe2e', '#22b8cf', '#ff6b6b', '#51cf66', '#9b5de5', '#ff922b'];
+  const coatMat = toonMat(coatColors[seed % coatColors.length]);
+  const pantsMat = toonMat('#2f3a4a');
+  const skinMat = toonMat('#f2c29b');
+  const hatMat = toonMat(coatColors[(seed + 3) % coatColors.length]);
+
+  const legL = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.62, 5, 6), pantsMat);
+  legL.position.set(-0.18, 0.52, 0);
+  const legR = legL.clone();
+  legR.position.x = 0.18;
+
+  const coat = new THREE.Mesh(new THREE.ConeGeometry(0.48, 1.35, 9), coatMat);
+  coat.position.set(0, 1.45, 0);
+  coat.castShadow = true;
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), skinMat);
+  head.position.set(0, 2.3, 0);
+
+  const beanie = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.55), hatMat);
+  beanie.position.set(0, 2.38, -0.02);
+
+  // Tiny Seattle coffee cup held in hand!
+  const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.08, 0.24, 8), toonMat('#ffffff'));
+  cup.position.set(0.42, 1.55, 0.34);
+  const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.105, 0.1, 8), toonMat('#96633b'));
+  sleeve.position.set(0.42, 1.54, 0.34);
+
+  g.add(legL, legR, coat, head, beanie, cup, sleeve);
+  g.userData = { legL, legR };
   return g;
 }
 
 // =====================================================================
-// TRAIL OBSTACLES (Jump Log, Slide Vine Arch, Sidestep Boulder, Mud Puddle)
+// TRAIL OBSTACLES
 // =====================================================================
 function createObstacleMesh(type, barkMat, isHorizontalCorridor) {
   const group = new THREE.Group();
   if (isHorizontalCorridor) {
-    // Corridor runs East-West (along X), so obstacle faces X instead of Z
     group.rotation.y = Math.PI / 2;
   }
 
   if (type === 'L') {
-    // Striped Fallen Log — Jump over! (Spans across the trail)
     const log = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.78, TILE_SIZE * 0.76, 10), barkMat);
     log.rotation.z = Math.PI / 2;
     log.position.y = 0.72;
@@ -1268,10 +1526,8 @@ function createObstacleMesh(type, barkMat, isHorizontalCorridor) {
     const c2 = c1.clone();
     c2.position.x = -TILE_SIZE * 0.382;
     c2.rotation.y = -Math.PI / 2;
-    // Small warning chevron stripes
     group.add(log, c1, c2);
   } else if (type === 'V') {
-    // Low Twisted Vine Arch — Slide under!
     const vineMat = toonMat('#2da65b');
     const flowerMat = toonMat('#ff6996', { emissive: '#a8224f', emissiveIntensity: 0.2 });
     const postGeo = new THREE.CylinderGeometry(0.36, 0.46, 4.6, 8);
@@ -1279,20 +1535,17 @@ function createObstacleMesh(type, barkMat, isHorizontalCorridor) {
     pL.position.set(-TILE_SIZE * 0.4, 2.3, 0);
     const pR = pL.clone();
     pR.position.x = TILE_SIZE * 0.4;
-    // Hanging cross-beam at y = 2.65 (Henry must slide to clear underneath!)
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, TILE_SIZE * 0.84, 8), vineMat);
     beam.rotation.z = Math.PI / 2;
     beam.position.y = 2.85;
     beam.castShadow = true;
     group.add(pL, pR, beam);
-    // Dangling Seussian blossoms along beam
     for (let x = -4; x <= 4; x += 2) {
       const fl = new THREE.Mesh(new THREE.SphereGeometry(0.38, 8, 8), flowerMat);
       fl.position.set(x, 2.35, 0);
       group.add(fl);
     }
   } else if (type === 'B') {
-    // Mossy Spiral Boulder — Sidestep around! (Blocks center lane cleanly)
     const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.65, 1), toonMat('#7a878f'));
     rock.scale.set(1.05, 1.15, 0.95);
     rock.position.y = 1.35;
@@ -1301,11 +1554,7 @@ function createObstacleMesh(type, barkMat, isHorizontalCorridor) {
     mossCap.position.y = 1.85;
     group.add(rock, mossCap);
   } else if (type === 'M') {
-    // Squishy Mud Bog Puddle — Jump or Sidestep!
-    const mud = new THREE.Mesh(
-      new THREE.CylinderGeometry(2.3, 2.5, 0.16, 16),
-      toonMat('#6b4423')
-    );
+    const mud = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.5, 0.16, 16), toonMat('#6b4423'));
     mud.position.y = 0.1;
     const bub1 = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 8), toonMat('#8c5d32'));
     bub1.position.set(-0.7, 0.25, 0.4);
@@ -1318,7 +1567,305 @@ function createObstacleMesh(type, barkMat, isHorizontalCorridor) {
 }
 
 // =====================================================================
-// BUILD COMPLETE 3D DR. SEUSS MAZE WORLD FOR A LEVEL
+// DEVELOPED 3D WESTERN WASHINGTON BACKDROPS (fog: false horizon panoramas!)
+// Sized to sit squarely in the camera's upper sky band (+4°..+15° above ground)
+// =====================================================================
+function buildLevelBackdrop(worldGroup, level, parsed, animatedProps) {
+  const centerX = (parsed.cols * TILE_SIZE) / 2 - TILE_SIZE / 2;
+  const centerZ = (parsed.rows * TILE_SIZE) / 2 - TILE_SIZE / 2;
+  const cx = centerX;
+  const cz = centerZ;
+  const biome = level.biomeKey;
+
+  const backdropGroup = new THREE.Group();
+  backdropGroup.position.set(cx, 0, cz);
+  worldGroup.add(backdropGroup);
+
+  // Fluffy Dr. Seuss Clouds circling smoothly inside upper sky view
+  const cloudMat = new THREE.MeshBasicMaterial({ color: '#ffffff', fog: false, transparent: true, opacity: 0.92 });
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const dist = 285 + (i % 3) * 35;
+    const cloud = new THREE.Group();
+    cloud.position.set(Math.cos(a) * dist, 56 + (i % 3) * 11, Math.sin(a) * dist);
+    cloud.rotation.y = -a;
+    for (const [qx, qy, qr] of [
+      [0, 0, 11],
+      [-10, -2, 8],
+      [11, -2, 8.5],
+    ]) {
+      const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(qr, 1), cloudMat);
+      puff.position.set(qx, qy, 0);
+      cloud.add(puff);
+    }
+    backdropGroup.add(cloud);
+  }
+
+  function addMountainRing(count, radius, minH, maxH, bodyHex, snowHex, withSnow = true) {
+    const bodyMat = backdropMat(bodyHex);
+    const snowMat = backdropMat(snowHex);
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2 + (i % 2) * 0.08;
+      const r = radius + (i % 3) * 18;
+      const h = minH + ((i * 37) % 100) / 100 * (maxH - minH);
+      const baseR = h * 0.72;
+      const peak = new THREE.Group();
+      peak.position.set(Math.cos(a) * r, -2, Math.sin(a) * r);
+      peak.rotation.y = a;
+
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(baseR, h, 7), bodyMat);
+      cone.position.y = h * 0.5;
+      cone.rotation.z = Math.sin(i * 1.9) * 0.07;
+      peak.add(cone);
+
+      if (withSnow) {
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(baseR * 0.45, h * 0.46, 7), snowMat);
+        cap.position.y = h * 0.78;
+        cap.rotation.z = cone.rotation.z;
+        peak.add(cap);
+      }
+      backdropGroup.add(peak);
+    }
+  }
+
+  function createFerry(orbitRadius, angle, speed) {
+    const ferry = new THREE.Group();
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(10, 4, 24), backdropMat('#ffffff'));
+    hull.position.y = 2;
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(10.4, 1.4, 24.4), backdropMat('#1c8c58'));
+    stripe.position.y = 2.6;
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(7.2, 4.5, 16), backdropMat('#f7f2dc'));
+    cabin.position.y = 5.6;
+    const stack = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.3, 4.5, 8), backdropMat('#22a367'));
+    stack.position.set(0, 9.2, -2);
+    ferry.add(hull, stripe, cabin, stack);
+    backdropGroup.add(ferry);
+    animatedProps.push({ type: 'ferry', mesh: ferry, orbitRadius, angle, speed });
+  }
+
+  if (biome === 'chuckanut') {
+    const bay = new THREE.Mesh(
+      new THREE.RingGeometry(130, 560, 48),
+      new THREE.MeshBasicMaterial({ color: '#249ed6', fog: false, side: THREE.DoubleSide })
+    );
+    bay.rotation.x = -Math.PI / 2;
+    bay.position.y = -1.2;
+    backdropGroup.add(bay);
+
+    for (let i = 0; i < 8; i++) {
+      const a = 0.6 + i * 0.58;
+      const dist = 235 + (i % 3) * 35;
+      const isl = new THREE.Mesh(new THREE.SphereGeometry(26 + (i % 3) * 9, 10, 8), backdropMat('#2c8c4a'));
+      isl.scale.set(1.5, 0.52, 1.1);
+      isl.position.set(Math.cos(a) * dist, 1, Math.sin(a) * dist);
+      backdropGroup.add(isl);
+    }
+
+    addMountainRing(16, 290, 42, 74, '#2d7a47', '#67b863', false);
+    createFerry(215, 0.4, 0.08);
+    createFerry(265, 3.6, -0.06);
+  } else if (biome === 'olympic') {
+    addMountainRing(18, 285, 52, 92, '#476b85', '#f2f9ff', true);
+    addMountainRing(14, 220, 32, 48, '#1d5935', '#349454', false);
+
+    for (let i = 0; i < 20; i++) {
+      const a = (i / 20) * Math.PI * 2;
+      const treeH = 38 + (i % 4) * 10;
+      const tPos = new THREE.Group();
+      tPos.position.set(Math.cos(a) * 195, 0, Math.sin(a) * 195);
+      const tr = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 4.0, treeH * 0.65, 7), backdropMat('#3d291a'));
+      tr.position.y = treeH * 0.32;
+      const cn = new THREE.Mesh(new THREE.ConeGeometry(11, treeH * 0.72, 8), backdropMat('#1c6b3a'));
+      cn.position.y = treeH * 0.68;
+      tPos.add(tr, cn);
+      backdropGroup.add(tPos);
+    }
+  } else if (biome === 'enchantments') {
+    const graniteMat = backdropMat('#7d8791');
+    const snowMat = backdropMat('#f2f8ff');
+    const larchMat = backdropMat('#ffb72b');
+
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      const dist = 265 + (i % 2) * 28;
+      const h = 58 + (i % 4) * 14;
+      const spire = new THREE.Group();
+      spire.position.set(Math.cos(a) * dist, -2, Math.sin(a) * dist);
+      spire.rotation.y = a;
+
+      const s1 = new THREE.Mesh(new THREE.ConeGeometry(28, h, 5), graniteMat);
+      s1.position.y = h * 0.5;
+      s1.rotation.z = (i % 2 === 0 ? 1 : -1) * 0.14;
+      const s2 = new THREE.Mesh(new THREE.ConeGeometry(18, h * 0.72, 5), graniteMat);
+      s2.position.set(18, h * 0.36, 8);
+      const sc = new THREE.Mesh(new THREE.ConeGeometry(13, h * 0.35, 5), snowMat);
+      sc.position.y = h * 0.84;
+      sc.rotation.z = s1.rotation.z;
+      spire.add(s1, s2, sc);
+
+      for (let k = -1; k <= 1; k++) {
+        const larch = new THREE.Mesh(new THREE.ConeGeometry(8.5, 26, 6), larchMat);
+        larch.position.set(k * 16, 13, -24);
+        spire.add(larch);
+      }
+      backdropGroup.add(spire);
+    }
+
+    const outerTarn = new THREE.Mesh(
+      new THREE.RingGeometry(175, 250, 36),
+      new THREE.MeshBasicMaterial({ color: '#27d1c6', fog: false, side: THREE.DoubleSide })
+    );
+    outerTarn.rotation.x = -Math.PI / 2;
+    outerTarn.position.y = -0.8;
+    backdropGroup.add(outerTarn);
+  } else if (biome === 'seattle') {
+    const bay = new THREE.Mesh(
+      new THREE.RingGeometry(155, 520, 48),
+      new THREE.MeshBasicMaterial({ color: '#1b85ba', fog: false, side: THREE.DoubleSide })
+    );
+    bay.rotation.x = -Math.PI / 2;
+    bay.position.y = -1.4;
+    backdropGroup.add(bay);
+    createFerry(235, 1.2, 0.07);
+
+    // Towering Dr. Seuss Space Needle placed cleanly inside the sky horizon frame (East-North & East vistas!)
+    function createSpaceNeedle(nx, nz, scaleFactor = 1.0) {
+      const needle = new THREE.Group();
+      needle.position.set(nx, 0, nz);
+      needle.scale.setScalar(scaleFactor);
+      const whiteMat = backdropMat('#f7f4ea');
+      const goldMat = backdropMat('#ffaa28', { emissive: '#e07b10', emissiveIntensity: 0.3 });
+      const glassTeal = new THREE.MeshBasicMaterial({ color: '#69f0ff', fog: false });
+      const spireRed = new THREE.MeshBasicMaterial({ color: '#ff3b3b', fog: false });
+
+      for (let li = 0; li < 3; li++) {
+        const a = (li / 3) * Math.PI * 2;
+        const legCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(Math.cos(a) * 16, 0, Math.sin(a) * 16),
+          new THREE.Vector3(Math.cos(a) * 4.5, 42, Math.sin(a) * 4.5),
+          new THREE.Vector3(Math.cos(a) * 10, 62, Math.sin(a) * 10),
+        ]);
+        const leg = new THREE.Mesh(new THREE.TubeGeometry(legCurve, 10, 1.6, 6, false), whiteMat);
+        needle.add(leg);
+      }
+      const core = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 3.2, 64, 10), backdropMat('#22a39f'));
+      core.position.y = 32;
+      needle.add(core);
+
+      const deckGroup = new THREE.Group();
+      deckGroup.position.y = 63;
+      deckGroup.rotation.z = 0.04;
+      const lowerDisc = new THREE.Mesh(new THREE.CylinderGeometry(20, 9, 6, 20), whiteMat);
+      const glassRing = new THREE.Mesh(new THREE.CylinderGeometry(18.5, 18.5, 4.5, 20), glassTeal);
+      glassRing.position.y = 4.2;
+      const haloRing = new THREE.Mesh(new THREE.TorusGeometry(21.5, 1.2, 8, 24), goldMat);
+      haloRing.rotation.x = Math.PI / 2;
+      haloRing.position.y = 4.2;
+      const upperRoof = new THREE.Mesh(new THREE.ConeGeometry(20, 8.5, 20), whiteMat);
+      upperRoof.position.y = 9.8;
+      const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 1.3, 22, 8), whiteMat);
+      spire.position.y = 22;
+      const beacon = new THREE.Mesh(new THREE.SphereGeometry(2.0, 8, 8), spireRed);
+      beacon.position.y = 34;
+      deckGroup.add(lowerDisc, glassRing, haloRing, upperRoof, spire, beacon);
+      needle.add(deckGroup);
+      backdropGroup.add(needle);
+      animatedProps.push({ type: 'spinY', mesh: haloRing, speed: 0.65 });
+    }
+
+    // Main Space Needle prominently visible East-Northeast from street corridors!
+    createSpaceNeedle(245, -75, 1.0);
+
+    const bColors = ['#2d7591', '#429e9d', '#73579c', '#de6c50', '#3d85c6', '#e6a837'];
+    for (let i = 0; i < 20; i++) {
+      const a = (i / 20) * Math.PI * 2;
+      const dist = 230 + (i % 3) * 30;
+      const bw = 18 + (i % 4) * 4;
+      const bh = 38 + ((i * 29) % 36);
+      const bldg = new THREE.Group();
+      bldg.position.set(Math.cos(a) * dist, 0, Math.sin(a) * dist);
+      bldg.rotation.y = -a;
+      bldg.rotation.z = (i % 2 === 0 ? 1 : -1) * 0.045;
+
+      const box = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bw * 0.85), backdropMat(bColors[i % bColors.length]));
+      box.position.y = bh / 2;
+      const crown = new THREE.Mesh(new THREE.ConeGeometry(bw * 0.68, 12, 4), backdropMat('#ffe082'));
+      crown.position.y = bh + 6;
+      crown.rotation.y = Math.PI / 4;
+      const glowWin = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.72, bh * 0.65, bw * 0.88), new THREE.MeshBasicMaterial({ color: '#fff3a8', fog: false }));
+      glowWin.position.y = bh * 0.52;
+      bldg.add(box, crown, glowWin);
+      backdropGroup.add(bldg);
+    }
+
+    const monoRadius = 205;
+    const monoTrack = new THREE.Mesh(new THREE.TorusGeometry(monoRadius, 1.6, 8, 64), backdropMat('#dfe6ed'));
+    monoTrack.rotation.x = Math.PI / 2;
+    monoTrack.position.y = 26;
+    backdropGroup.add(monoTrack);
+
+    const train = new THREE.Group();
+    for (let car = -1; car <= 1; car++) {
+      const carMesh = new THREE.Mesh(new THREE.BoxGeometry(5.5, 4.8, 14), backdropMat(car === 0 ? '#ff6f2c' : '#26c6da'));
+      carMesh.position.z = car * 15;
+      const winBand = new THREE.Mesh(new THREE.BoxGeometry(5.7, 1.6, 12), new THREE.MeshBasicMaterial({ color: '#fff4a8', fog: false }));
+      winBand.position.set(0, 0.6, car * 15);
+      train.add(carMesh, winBand);
+    }
+    train.position.y = 29;
+    backdropGroup.add(train);
+    animatedProps.push({ type: 'monorail', mesh: train, radius: monoRadius, angle: 0.2, speed: 0.24 });
+  } else if (biome === 'rainier') {
+    const peakMat = backdropMat('#6a8296');
+    const snowMat = backdropMat('#ffffff');
+    const glowMat = backdropMat('#ffded1');
+
+    // Towering Mount Rainier Massif framed cleanly above the northern & eastern snowy ridges!
+    const massif = new THREE.Group();
+    massif.position.set(95, -4, -310);
+    const mainCone = new THREE.Mesh(new THREE.ConeGeometry(135, 96, 9), peakMat);
+    mainCone.position.y = 48;
+    const snowDome = new THREE.Mesh(new THREE.ConeGeometry(78, 56, 9), snowMat);
+    snowDome.position.y = 70;
+    const warmEdge = new THREE.Mesh(new THREE.ConeGeometry(62, 46, 9), glowMat);
+    warmEdge.position.set(12, 74, 10);
+    const sh1 = new THREE.Mesh(new THREE.ConeGeometry(74, 68, 7), snowMat);
+    sh1.position.set(-85, 34, 24);
+    const sh2 = new THREE.Mesh(new THREE.ConeGeometry(70, 64, 7), snowMat);
+    sh2.position.set(88, 32, 20);
+    massif.add(mainCone, snowDome, warmEdge, sh1, sh2);
+    backdropGroup.add(massif);
+
+    addMountainRing(16, 285, 48, 82, '#536d82', '#eef7ff', true);
+
+    if (level.snowfall) {
+      const snowFlakes = [];
+      const flakeGeo = new THREE.OctahedronGeometry(0.32, 0);
+      const flakeMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.85 });
+      const snowGroup = new THREE.Group();
+      worldGroup.add(snowGroup);
+      for (let i = 0; i < 180; i++) {
+        const fl = new THREE.Mesh(flakeGeo, flakeMat);
+        fl.position.set(
+          Math.random() * parsed.cols * TILE_SIZE,
+          2 + Math.random() * 44,
+          Math.random() * parsed.rows * TILE_SIZE
+        );
+        snowGroup.add(fl);
+        snowFlakes.push({ mesh: fl, speed: 6 + Math.random() * 6, drift: Math.random() * 6 });
+      }
+      animatedProps.push({
+        type: 'snow',
+        flakes: snowFlakes,
+        maxW: parsed.cols * TILE_SIZE,
+        maxH: parsed.rows * TILE_SIZE,
+      });
+    }
+  }
+}
+
+// =====================================================================
+// BUILD COMPLETE 3D DR. SEUSS PNW WORLD FOR A LEVEL
 // =====================================================================
 export function buildLevelWorld(scene, level, parsed) {
   const worldGroup = new THREE.Group();
@@ -1328,14 +1875,13 @@ export function buildLevelWorld(scene, level, parsed) {
   const worldW = parsed.cols * TILE_SIZE;
   const worldH = parsed.rows * TILE_SIZE;
 
-  // Sky background & storybook fog
   scene.background = new THREE.Color(theme.skyTop);
   scene.fog = new THREE.Fog(theme.fogColor, theme.fogNear, theme.fogFar);
 
-  // Lush mossy ground plane
+  // Lush ground plane
   const groundTex = createGroundTexture(theme.groundColor, theme.trailBorderColor);
   const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(worldW + 140, worldH + 140),
+    new THREE.PlaneGeometry(worldW + 260, worldH + 260),
     new THREE.MeshToonMaterial({ map: groundTex, gradientMap: getToonGradient() })
   );
   ground.rotation.x = -Math.PI / 2;
@@ -1343,28 +1889,46 @@ export function buildLevelWorld(scene, level, parsed) {
   ground.position.set(worldW / 2 - TILE_SIZE / 2, 0, worldH / 2 - TILE_SIZE / 2);
   worldGroup.add(ground);
 
-  // Shared biome materials
   const barkTex = createStripedTexture(theme.trunkPrimary, theme.trunkStripe, 3);
   const barkMat = new THREE.MeshToonMaterial({ map: barkTex, gradientMap: getToonGradient() });
-  const trailTex = createTrailTexture(theme.trailColor, theme.trailBorderColor);
+  const trailTex = createTrailTexture(theme.trailColor, theme.trailBorderColor, level.biomeKey);
   const trailMat = new THREE.MeshToonMaterial({ map: trailTex, gradientMap: getToonGradient() });
-  const borderBushMat = toonMat(theme.trailBorderColor);
+
   const wallHedgeMat = toonMat(theme.wallColor || theme.groundColor);
   const wallCrownMat = toonMat(theme.wallTrim || theme.trailBorderColor);
   const wallBoxGeo = new THREE.BoxGeometry(TILE_SIZE + 0.3, 10.6, TILE_SIZE + 0.3);
   const wallCrownGeo = new THREE.BoxGeometry(TILE_SIZE + 1.1, 2.8, TILE_SIZE + 1.1);
   const wallBaseGeo = new THREE.BoxGeometry(TILE_SIZE + 0.7, 1.8, TILE_SIZE + 0.7);
-
   const tileGeo = new THREE.PlaneGeometry(TILE_SIZE + 0.2, TILE_SIZE + 0.2);
+
+  // Alpine Lake & Slope Materials
+  const lakeMat = new THREE.MeshToonMaterial({
+    color: '#20c4d4',
+    emissive: '#0c5c6e',
+    emissiveIntensity: 0.3,
+    transparent: true,
+    opacity: 0.86,
+    gradientMap: getToonGradient(),
+  });
+  const slopeIceMat = toonMat('#bce9ff', { emissive: '#1e6e9c', emissiveIntensity: 0.22 });
+  const slopeArrowMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+
   const hidingTreeSpots = [];
   const collectibles = [];
   const obstacleItems = [];
   const babyEntities = [];
   const nestEntities = {};
   const carEntities = [];
+  const pedestrians = [];
   const animatedProps = [];
 
+  buildLevelBackdrop(worldGroup, level, parsed, animatedProps);
+
   const tileCenter = (r, c) => new THREE.Vector3(c * TILE_SIZE, 0, r * TILE_SIZE);
+  const slopeDirLookup = {};
+  for (const s of parsed.slopes) {
+    slopeDirLookup[`${s.r},${s.c}`] = s;
+  }
 
   for (let r = 0; r < parsed.rows; r++) {
     for (let c = 0; c < parsed.cols; c++) {
@@ -1372,83 +1936,187 @@ export function buildLevelWorld(scene, level, parsed) {
       const pos = tileCenter(r, c);
       const seed = r * 31 + c * 17 + level.id * 7;
 
+      // TRANSPARENT-LOS ALPINE LAKE ('~') IN THE ENCHANTMENTS
+      if (ch === '~') {
+        const bed = new THREE.Mesh(tileGeo, toonMat('#12576b'));
+        bed.rotation.x = -Math.PI / 2;
+        bed.position.set(pos.x, 0.04, pos.z);
+        worldGroup.add(bed);
+
+        const water = new THREE.Mesh(tileGeo, lakeMat);
+        water.rotation.x = -Math.PI / 2;
+        water.position.set(pos.x, 0.34, pos.z);
+        worldGroup.add(water);
+
+        // Whimsical shoreline lily pad & rock
+        const lily = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 0.14, 12), toonMat('#3ed96d'));
+        lily.position.set(pos.x + Math.sin(seed) * 5.2, 0.44, pos.z + Math.cos(seed) * 5.2);
+        worldGroup.add(lily);
+
+        const ripple = new THREE.Mesh(
+          new THREE.RingGeometry(1.8, 2.3, 18),
+          new THREE.MeshBasicMaterial({ color: '#c4f8ff', transparent: true, opacity: 0.55, side: THREE.DoubleSide })
+        );
+        ripple.rotation.x = -Math.PI / 2;
+        ripple.position.set(pos.x - 2.4, 0.42, pos.z + 2.0);
+        worldGroup.add(ripple);
+        animatedProps.push({ type: 'ripple', mesh: ripple, phase: seed });
+        continue;
+      }
+
+      // OPAQUE WALL ('#') — Dr. Seuss Evergreens OR Seattle City Blocks!
       if (ch === '#') {
-        // Dense impenetrable Dr. Seuss hedge & timber wall (cannot see through!)
         let nearTrail = false;
         for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
-          const nr = r + dr, nc = c + dc;
+          const nr = r + dr;
+          const nc = c + dc;
           if (nr >= 0 && nr < parsed.rows && nc >= 0 && nc < parsed.cols && parsed.grid[nr][nc] !== '#') {
             nearTrail = true;
             break;
           }
         }
 
-        const wallBlock = new THREE.Mesh(wallBoxGeo, wallHedgeMat);
-        wallBlock.position.set(pos.x, 5.3, pos.z);
-        wallBlock.castShadow = true;
-        wallBlock.receiveShadow = true;
-        worldGroup.add(wallBlock);
+        if (level.biomeKey === 'seattle') {
+          const wallColors = ['#266173', '#367588', '#5b4f82', '#357056'];
+          const bMat = toonMat(wallColors[seed % wallColors.length]);
+          const bHeight = 12.2 + (seed % 4) * 3.8;
+          const bldg = new THREE.Mesh(new THREE.BoxGeometry(TILE_SIZE + 0.3, bHeight, TILE_SIZE + 0.3), bMat);
+          bldg.position.set(pos.x, bHeight * 0.5, pos.z);
+          bldg.castShadow = true;
+          bldg.receiveShadow = true;
+          worldGroup.add(bldg);
 
-        const wallCrown = new THREE.Mesh(wallCrownGeo, wallCrownMat);
-        wallCrown.position.set(pos.x, 11.2, pos.z);
-        wallCrown.castShadow = true;
-        worldGroup.add(wallCrown);
+          const roof = new THREE.Mesh(wallCrownGeo, wallCrownMat);
+          roof.position.set(pos.x, bHeight + 1.0, pos.z);
+          worldGroup.add(roof);
 
-        if (nearTrail) {
-          const wallBase = new THREE.Mesh(wallBaseGeo, barkMat);
-          wallBase.position.set(pos.x, 0.9, pos.z);
-          worldGroup.add(wallBase);
+          if (nearTrail) {
+            const winBand = new THREE.Mesh(
+              new THREE.BoxGeometry(TILE_SIZE + 0.48, bHeight * 0.48, TILE_SIZE + 0.48),
+              new THREE.MeshBasicMaterial({ color: '#fff3a8' })
+            );
+            winBand.position.set(pos.x, bHeight * 0.56, pos.z);
+            worldGroup.add(winBand);
 
-          // Curvy Dr. Seuss Truffula tree towering above the dense hedge wall
-          const tree = createCurvySeussTree(barkMat, theme.canopyColors, seed, false);
-          tree.position.set(pos.x + Math.sin(seed) * 2.4, 7.2, pos.z + Math.cos(seed) * 2.4);
-          tree.rotation.y = seed * 0.7;
-          worldGroup.add(tree);
+            if (seed % 2 === 0) {
+              const streetTree = createSeussEvergreen(barkMat, theme.canopyColors, seed, { biomeKey: 'seattle' });
+              streetTree.scale.setScalar(0.72);
+              streetTree.position.set(pos.x + Math.sin(seed) * 4.5, bHeight + 1.2, pos.z + Math.cos(seed) * 4.5);
+              worldGroup.add(streetTree);
+            }
+          }
+        } else {
+          const wallBlock = new THREE.Mesh(wallBoxGeo, wallHedgeMat);
+          wallBlock.position.set(pos.x, 5.3, pos.z);
+          wallBlock.castShadow = true;
+          wallBlock.receiveShadow = true;
+          worldGroup.add(wallBlock);
 
-          if (seed % 3 === 0) {
-            const mushColor = theme.canopyColors[(seed + 1) % theme.canopyColors.length];
-            const mush = createMushroom(mushColor, 1.1 + (seed % 3) * 0.22);
-            mush.position.set(pos.x + Math.cos(seed * 2) * 5.2, 11.8, pos.z + Math.sin(seed * 2) * 5.2);
-            worldGroup.add(mush);
+          const wallCrown = new THREE.Mesh(wallCrownGeo, wallCrownMat);
+          wallCrown.position.set(pos.x, 11.2, pos.z);
+          wallCrown.castShadow = true;
+          worldGroup.add(wallCrown);
+
+          if (nearTrail) {
+            const wallBase = new THREE.Mesh(wallBaseGeo, barkMat);
+            wallBase.position.set(pos.x, 0.9, pos.z);
+            worldGroup.add(wallBase);
+
+            const tree = createSeussEvergreen(barkMat, theme.canopyColors, seed, {
+              isHidingTree: false,
+              biomeKey: level.biomeKey,
+            });
+            tree.position.set(pos.x + Math.sin(seed) * 2.4, 7.2, pos.z + Math.cos(seed) * 2.4);
+            tree.rotation.y = seed * 0.7;
+            worldGroup.add(tree);
+
+            if (seed % 2 === 0) {
+              const fern = createSwordFern(1.35);
+              fern.position.set(pos.x - Math.cos(seed) * 6.5, 12.1, pos.z - Math.sin(seed) * 6.5);
+              worldGroup.add(fern);
+            }
+            if (seed % 3 === 0) {
+              const mushColor = theme.canopyColors[(seed + 1) % theme.canopyColors.length];
+              const mush = createMushroom(mushColor, 1.15 + (seed % 3) * 0.22);
+              mush.position.set(pos.x + Math.cos(seed * 2) * 5.2, 11.8, pos.z + Math.sin(seed * 2) * 5.2);
+              worldGroup.add(mush);
+            }
           }
         }
         continue;
       }
 
-      // Walkable Trail Tile!
-      const road = new THREE.Mesh(tileGeo, trailMat);
+      // WALKABLE CORRIDOR / SLOPE TILE!
+      const slopeInfo = slopeDirLookup[`${r},${c}`];
+      const road = new THREE.Mesh(tileGeo, slopeInfo ? slopeIceMat : trailMat);
       road.rotation.x = -Math.PI / 2;
-      road.position.set(pos.x, 0.05, pos.z);
+      road.position.set(pos.x, 0.06, pos.z);
       road.receiveShadow = true;
       worldGroup.add(road);
 
-      // Determine neighbor openness for intersection signposts & obstacle orientation
-      const openN = r > 0 && parsed.grid[r - 1][c] !== '#';
-      const openS = r < parsed.rows - 1 && parsed.grid[r + 1][c] !== '#';
-      const openW = c > 0 && parsed.grid[r][c - 1] !== '#';
-      const openE = c < parsed.cols - 1 && parsed.grid[r][c + 1] !== '#';
+      if (slopeInfo) {
+        // Render big crisp DOWNHILL CHEVRON ARROWS right on the icy chute!
+        const downhillDir = (slopeInfo.uphillDir + 2) % 4;
+        const yawMap = [Math.PI, Math.PI / 2, 0, -Math.PI / 2];
+        const chevGroup = new THREE.Group();
+        chevGroup.position.set(pos.x, 0.14, pos.z);
+        chevGroup.rotation.y = yawMap[downhillDir];
+        for (let ci = -1; ci <= 1; ci += 2) {
+          const arrow = new THREE.Mesh(new THREE.ConeGeometry(1.7, 3.2, 3), slopeArrowMat);
+          arrow.rotation.x = Math.PI / 2;
+          arrow.scale.set(1.2, 1, 0.18);
+          arrow.position.z = ci * 4.2;
+          chevGroup.add(arrow);
+        }
+        worldGroup.add(chevGroup);
+      }
+
+      const openN = r > 0 && parsed.grid[r - 1][c] !== '#' && parsed.grid[r - 1][c] !== '~';
+      const openS = r < parsed.rows - 1 && parsed.grid[r + 1][c] !== '#' && parsed.grid[r + 1][c] !== '~';
+      const openW = c > 0 && parsed.grid[r][c - 1] !== '#' && parsed.grid[r][c - 1] !== '~';
+      const openE = c < parsed.cols - 1 && parsed.grid[r][c + 1] !== '#' && parsed.grid[r][c + 1] !== '~';
       const openCount = (openN ? 1 : 0) + (openS ? 1 : 0) + (openW ? 1 : 0) + (openE ? 1 : 0);
 
-      // Subtle glowing compass pad on 3-way & 4-way intersections
       if (openCount >= 3) {
         const pad = new THREE.Mesh(
           new THREE.RingGeometry(3.4, 4.3, 20),
-          new THREE.MeshBasicMaterial({ color: '#fff3c4', transparent: true, opacity: 0.35, side: THREE.DoubleSide })
+          new THREE.MeshBasicMaterial({ color: '#fff3c4', transparent: true, opacity: 0.32, side: THREE.DoubleSide })
         );
         pad.rotation.x = -Math.PI / 2;
         pad.position.set(pos.x, 0.09, pos.z);
         worldGroup.add(pad);
       }
 
-      // Hiding Tree tile ('T'): Place a chunky glowing Hiding Tree tucked on a wall edge!
-      if (ch === 'T') {
-        let offsetX = 7.6, offsetZ = 7.6;
-        if (!openN) { offsetX = 0; offsetZ = -7.8; }
-        else if (!openS) { offsetX = 0; offsetZ = 7.8; }
-        else if (!openW) { offsetX = -7.8; offsetZ = 0; }
-        else if (!openE) { offsetX = 7.8; offsetZ = 0; }
+      // Lush Seussian Sword Ferns tucked along trail borders
+      if (seed % 2 === 0 && !slopeInfo) {
+        const fOffset = openE || openW ? [0, -8.8] : [-8.8, 0];
+        const fern = createSwordFern(0.95);
+        fern.position.set(pos.x + fOffset[0], 0.05, pos.z + fOffset[1]);
+        worldGroup.add(fern);
+      }
 
-        const hideTree = createCurvySeussTree(barkMat, theme.canopyColors, seed, true);
+      // HIDING TREE ('T')
+      if (ch === 'T') {
+        let offsetX = 7.6;
+        let offsetZ = 7.6;
+        if (!openN) {
+          offsetX = 0;
+          offsetZ = -7.8;
+        } else if (!openS) {
+          offsetX = 0;
+          offsetZ = 7.8;
+        } else if (!openW) {
+          offsetX = -7.8;
+          offsetZ = 0;
+        } else if (!openE) {
+          offsetX = 7.8;
+          offsetZ = 0;
+        }
+
+        const hideTree = createSeussEvergreen(barkMat, theme.canopyColors, seed, {
+          isHidingTree: true,
+          biomeKey: level.biomeKey,
+        });
         hideTree.position.set(pos.x + offsetX, 0, pos.z + offsetZ);
         worldGroup.add(hideTree);
 
@@ -1463,16 +2131,16 @@ export function buildLevelWorld(scene, level, parsed) {
         });
       }
 
-      // Obstacles ('L', 'V', 'B', 'M')
+      // OBSTACLES ('L', 'V', 'B', 'M')
       if (['L', 'V', 'B', 'M'].includes(ch)) {
         const isHorizontal = (openE || openW) && !(openN && openS);
         const obsMesh = createObstacleMesh(ch, barkMat, isHorizontal);
-        // For boulders & mud, alternate lanes slightly for fun dodging
-        let lane = 0;
+        let latOffset = 0;
         if (ch === 'B' || ch === 'M') {
-          lane = (seed % 3) - 1; // -1, 0, +1
-          if (isHorizontal) obsMesh.position.set(pos.x, 0, pos.z + lane * LANE_OFFSET);
-          else obsMesh.position.set(pos.x + lane * LANE_OFFSET, 0, pos.z);
+          const idx = (seed % 3) - 1;
+          latOffset = idx * 4.2;
+          if (isHorizontal) obsMesh.position.set(pos.x, 0, pos.z + latOffset);
+          else obsMesh.position.set(pos.x + latOffset, 0, pos.z);
         } else {
           obsMesh.position.set(pos.x, 0, pos.z);
         }
@@ -1481,7 +2149,6 @@ export function buildLevelWorld(scene, level, parsed) {
           r,
           c,
           type: ch,
-          lane,
           isHorizontal,
           x: obsMesh.position.x,
           z: obsMesh.position.z,
@@ -1489,53 +2156,81 @@ export function buildLevelWorld(scene, level, parsed) {
         });
       }
 
-      // Collectibles (Snazzle-Berries & Golden Honey-Cones)
-      if (ch === 'H') {
-        const honey = createBerryMesh(true);
-        honey.position.set(pos.x, 1.55, pos.z);
-        worldGroup.add(honey);
+      // PNW FORAGEABLE COLLECTIBLES: Blueberry ('U'), Washington Apple Tree ('A'), Raspberry ('.' / obstacles / slopes)
+      if (ch === 'U') {
+        const bush = createForageMesh('blueberry', barkMat);
+        // Slightly tucked toward a corridor side so players smoothly slide & stop to pick!
+        const isHorizontal = (openE || openW) && !(openN && openS);
+        const sideShift = ((seed % 2) === 0 ? 1 : -1) * 4.4;
+        const bx = isHorizontal ? pos.x : pos.x + sideShift;
+        const bz = isHorizontal ? pos.z + sideShift : pos.z;
+        bush.position.set(bx, 0, bz);
+        worldGroup.add(bush);
         collectibles.push({
-          id: `honey_${r}_${c}`,
+          id: `blueberry_${r}_${c}`,
+          foodType: 'blueberry',
           isHoney: true,
-          x: pos.x,
-          z: pos.z,
+          x: bx,
+          z: bz,
           r,
           c,
           collected: false,
-          mesh: honey,
-          baseY: 1.55,
+          mesh: bush,
+          baseY: 0,
           phase: seed * 0.5,
         });
-      } else if (ch === '.') {
-        const count = level.berryDensity || 2;
-        const laneChoice = ((r + c) % 3) - 1; // -1, 0, +1 for dynamic runner weaving!
+      } else if (ch === 'A') {
+        const appleTree = createForageMesh('apple', barkMat);
         const isHorizontal = (openE || openW) && !(openN && openS);
+        const sideShift = ((seed % 2) === 0 ? 1 : -1) * 4.8;
+        const ax = isHorizontal ? pos.x : pos.x + sideShift;
+        const az = isHorizontal ? pos.z + sideShift : pos.z;
+        appleTree.position.set(ax, 0, az);
+        worldGroup.add(appleTree);
+        collectibles.push({
+          id: `apple_${r}_${c}`,
+          foodType: 'apple',
+          isHoney: true,
+          x: ax,
+          z: az,
+          r,
+          c,
+          collected: false,
+          mesh: appleTree,
+          baseY: 0,
+          phase: seed * 0.4,
+        });
+      } else if (['.', 'L', 'V', 'B', 'M', '^', 'v', '>', '<'].includes(ch)) {
+        const isObsOrSlope = ch !== '.';
+        const count = isObsOrSlope ? 1 : level.berryDensity || 2;
+        const isHorizontal = (openE || openW) && !(openN && openS);
+        const lateralShift = ((r * 5 + c * 3) % 5 - 2) * (MAX_LATERAL * 0.36);
         for (let b = 0; b < count; b++) {
-          const offsetAlong = count === 1 ? 0 : (b === 0 ? -3.1 : 3.1);
-          const bx = isHorizontal ? pos.x + offsetAlong : pos.x + laneChoice * (LANE_OFFSET * 0.85);
-          const bz = isHorizontal ? pos.z + laneChoice * (LANE_OFFSET * 0.85) : pos.z + offsetAlong;
-          const berry = createBerryMesh(false);
-          berry.position.set(bx, 1.35, bz);
-          worldGroup.add(berry);
+          const offsetAlong = count === 1 ? 0 : b === 0 ? -3.4 : 3.4;
+          const rx = isHorizontal ? pos.x + offsetAlong : pos.x + lateralShift;
+          const rz = isHorizontal ? pos.z + lateralShift : pos.z + offsetAlong;
+          const rasp = createForageMesh('raspberry', barkMat);
+          rasp.position.set(rx, 1.35, rz);
+          worldGroup.add(rasp);
           collectibles.push({
-            id: `berry_${r}_${c}_${b}`,
+            id: `rasp_${r}_${c}_${b}`,
+            foodType: 'raspberry',
             isHoney: false,
-            x: bx,
-            z: bz,
+            x: rx,
+            z: rz,
             r,
             c,
             collected: false,
-            mesh: berry,
+            mesh: rasp,
             baseY: 1.35,
             phase: (seed + b) * 0.7,
           });
         }
       }
 
-      // Parked Escape Jeep ('C')
+      // ESCAPE JEEP ('C')
       if (ch === 'C') {
         const jeep = createEscapeJeep();
-        // Face into the open trail
         let yaw = 0;
         if (openE) yaw = Math.PI / 2;
         else if (openW) yaw = -Math.PI / 2;
@@ -1558,13 +2253,48 @@ export function buildLevelWorld(scene, level, parsed) {
     }
   }
 
-  // Spawn Lost Baby Animals & Parent Sanctuary Nests
+  // SEATTLE SIDEWALK CROWDS!
+  if ((level.crowdCount || 0) > 0) {
+    const walkCells = [];
+    for (let r = 0; r < parsed.rows; r++) {
+      for (let c = 0; c < parsed.cols; c++) {
+        const ch = parsed.grid[r][c];
+        if (ch !== '#' && ch !== '~' && ch !== 'S') walkCells.push({ r, c });
+      }
+    }
+    const targetCount = Math.min(level.crowdCount, walkCells.length);
+    for (let i = 0; i < targetCount; i++) {
+      const cell = walkCells[(i * 7 + 3) % walkCells.length];
+      const pedMesh = createPedestrianModel(i);
+      const lat = ((i % 3) - 1) * 4.4;
+      pedMesh.position.set(cell.c * TILE_SIZE + lat, 0, cell.r * TILE_SIZE);
+      worldGroup.add(pedMesh);
+      pedestrians.push({
+        id: i,
+        curR: cell.r,
+        curC: cell.c,
+        nextR: cell.r,
+        nextC: cell.c,
+        dir: i % 4,
+        prog: 1,
+        lateral: lat,
+        speed: 5.5 + (i % 4) * 1.1,
+        x: cell.c * TILE_SIZE + lat,
+        z: cell.r * TILE_SIZE,
+        yaw: 0,
+        cycle: i * 1.3,
+        cooldown: 0,
+        mesh: pedMesh,
+      });
+    }
+  }
+
+  // 14 ENDANGERED WA BABY ANIMALS & PARENT SANCTUARY NESTS
   for (const bInfo of parsed.babies) {
     const pos = tileCenter(bInfo.r, bInfo.c);
     const mesh = createAnimalModel(bInfo.species, false);
     mesh.position.set(pos.x, 0.15, pos.z);
 
-    // Floating heart/beacon ring above baby
     const babyBeacon = new THREE.Mesh(
       new THREE.CylinderGeometry(0.18, 1.4, 7.5, 10, 1, true),
       new THREE.MeshBasicMaterial({
@@ -1586,7 +2316,7 @@ export function buildLevelWorld(scene, level, parsed) {
       c: bInfo.c,
       x: pos.x,
       z: pos.z,
-      state: 'waiting', // 'waiting' | 'carried' | 'reunited'
+      state: 'waiting',
       mesh,
       beacon: babyBeacon,
     });
@@ -1598,11 +2328,7 @@ export function buildLevelWorld(scene, level, parsed) {
     const nestGroup = new THREE.Group();
     nestGroup.position.set(pos.x, 0, pos.z);
 
-    // Woven Sanctuary Nest ring
-    const nestRing = new THREE.Mesh(
-      new THREE.TorusGeometry(2.5, 0.42, 8, 20),
-      toonMat('#a67844')
-    );
+    const nestRing = new THREE.Mesh(new THREE.TorusGeometry(2.5, 0.42, 8, 20), toonMat('#a67844'));
     nestRing.rotation.x = Math.PI / 2;
     nestRing.position.y = 0.28;
     nestGroup.add(nestRing);
@@ -1628,7 +2354,6 @@ export function buildLevelWorld(scene, level, parsed) {
     pillar.position.y = 6;
     nestGroup.add(pillar);
 
-    // Waiting Parent Animal
     const parentMesh = createAnimalModel(nInfo.species, true);
     parentMesh.position.set(0, 0.1, -0.4);
     nestGroup.add(parentMesh);
@@ -1656,6 +2381,7 @@ export function buildLevelWorld(scene, level, parsed) {
     babyEntities,
     nestEntities,
     carEntities,
+    pedestrians,
     animatedProps,
   };
 }

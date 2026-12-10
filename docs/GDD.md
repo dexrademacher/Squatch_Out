@@ -1,21 +1,25 @@
 # Squatch Out — Full Game Design Document (GDD)
 
-> **Genre:** 3D Runner × Pac-Man Walled Maze × Stealth-Chase Adventure  
-> **Protagonist:** Henry the Sasquatch (rigged Meshy AI 3D Sasquatch model — vertical chocolate & tan fur locks, sage-green eyes, curved peach lip ridge, ivory fangs, and giant clawed Bigfoot feet)  
-> **Visual Style:** Whimsical 3D Dr. Seuss Storybook World (towering opaque striped hedges & Truffula canopies)  
+> **Genre:** 3D Trail Runner × Pac-Man Walled Maze × Stealth-Chase Adventure  
+> **Setting:** Western Washington & the Pacific Northwest (Dr. Seuss Storybook 3D World)  
+> **Protagonist:** Henry the Sasquatch (Meshy AI rigged 3D Sasquatch model — vertical chocolate & tan fur locks, sage-green eyes, curved peach lip ridge, ivory fangs, and giant clawed Bigfoot feet)  
 > **Tech Stack:** Live WebGL (`Three.js` + `Vite` + Procedural Web Audio API) & `Godot 4.4`
 
 ---
 
 ## 1. High Concept & Core Pillars
 
-**Squatch Out** combines the exhilarating stride speed of a 3D **trail runner** with the spatial challenge of an opaque walled **Pac-Man labyrinth**, wrapped in a joyful Pacific Northwest storybook aesthetic. Playing as **Henry the Sasquatch**, you weave through tall Dr. Seuss forest mazes to gather every glowing berry, rescue lost baby woodland animals, manage your stamina, hide behind curly striped trees, and—if a bumbling Sasquatch hunter ever snaps your photo—sprint after them to **steal their camera back before they reach their escape jeep!**
+**Squatch Out!** blends the kinetic speed of a 3D **trail runner** with the spatial challenge of a **walled Pac-Man labyrinth**, rooted deeply in **Western Washington**'s natural & urban wonders rendered in vibrant **3D Dr. Seuss** style.
 
-### Pillars
-1. **Manual Runner × Opaque Maze Fusion:** Hold `W` / `↑` to bound rapidly down long walled corridors (`TILE_SIZE = 22`) using lane sidesteps (`A`/`D`), jumps (`Space`), slides (`S`/`↓`), 90° turns (`Q`/`E`), 180° turns (`X`/`Tab`), and tree hides (`F`/`C`).
-2. **Bigfoot Footprints & Stamina Drama:** Giant 5-toed footprints trail behind grounded strides—letting hunters track your path unless you break trail with jumps or hide behind glowing Hiding Trees.
-3. **The Camera-Steal Reversal:** Getting photographed switches you from prey to pursuer in a frantic sprint against the hunter's shortest-path dash to their parked car.
-4. **Escalating 6-Biome Campaign:** Presented on an **Angry Birds-style world map** (`11×11` up to `17×17` mazes) with 1–3 Pinecone Star ratings and unlockable stages.
+### Core Pillars
+1. **Continuous Left-to-Right Trail Sliding (`A`/`D`):** Smooth continuous lateral gliding across the full forest corridor instead of rigid 3-lane snapping.
+2. **Authentic PNW Foraging Actions & Animations:**
+   - **Wild Raspberries (`.`):** Instant **Quick-Swipe** animation (`+4` Stamina, `+25` pts).
+   - **Wild Blueberry Bushes (`U`):** Timed **`0.85s` Picking** animation (`+16` Stamina, `+75` pts).
+   - **Washington Apple Trees (`A`):** Timed **`1.60s` Tree-Climbing & Shake** animation (`+45` Stamina, `+150` pts, `3.2s` Speed Burst).
+3. **5 Developed Western Washington Biomes:** Chuckanut Mountains, Olympic Rainforest (Olympic Mountains backdrop), The Enchantments (hunters spot you right across `'~'` alpine lakes!), Seattle (Space Needle, looping Monorail, walking pedestrian crowds), and Mount Rainier (snowfall, uphill slowdowns & unstoppable downhill snow slides!).
+4. **14 Endangered Washington State Animal Rescues:** Every baby animal belongs to a real WDFW/USFWS-listed Washington endangered/threatened species.
+5. **Expandable Translucent Minimap (`[M]`) + Henry Icon:** Cycles Compact → Large → Full Tactical Overlay while playing, centered on a custom **Henry the Sasquatch portrait icon**.
 
 ---
 
@@ -30,8 +34,8 @@
 ### Signature Mechanic: Steal the Camera Before They Reach the Jeep!
 ![Hunter Camera Chase Key Art](./concept_art/hunter_chase_keyart.jpg)
 
-### Angry Birds-Style Progressive World Map
-![Level Map Concept](./concept_art/level_map_concept.jpg)
+### Cartoon Western Washington Adventure World Map
+![Cartoon Western Washington World Map](./concept_art/level_map_concept.jpg)
 
 ---
 
@@ -39,35 +43,36 @@
 
 | Action | Keys | Behavior |
 | :--- | :--- | :--- |
-| Move Forward | `W` / `↑` (Hold) | Manual fast forward bounding down walled maze corridors (`22.5–27.5 u/s`) |
-| Sidestep Lanes | `A`/`D` or `←`/`→` | Smoothly switch between Left, Center, and Right trail lanes |
-| Jump | `Space` | Vault over striped fallen logs & mud puddles (and pause footprints briefly!) |
+| Move Forward | `W` / `↑` (Hold) | Manual fast forward bounding down corridors (overridden downhill on Mt. Rainier snow chutes) |
+| Slide Left / Right | `A`/`D` or `←`/`→` | Smooth continuous lateral glide across full trail width (`[-6.6, +6.6]`) |
+| Jump | `Space` | Vault fallen logs & mud; interrupts footprints mid-air; cancels active picking/climbing immediately |
 | Slide / Duck | `S` / `↓` | Slide underneath low curved vine arches |
 | Turn Left / Right | `Q` / `E` | Queue or execute a 90° turn at maze junctions |
-| Turn Around (180°) | `X` or `Tab` | Instant 180° heel-skid reversal |
-| Sprint | `Shift` (Hold) | High-speed burst (`35–42 u/s`) draining Stamina (essential to catch fleeing hunters!) |
-| Hide Behind Tree | `F` or `C` | Duck behind nearby glowing Hiding Trees to evade patrols & rapidly recharge Stamina |
+| Turn Around (180°) | `X` or `Tab` | Instant 180° heel-skid reversal *(locked on unstoppable Mt. Rainier downhill slides)* |
+| Sprint | `Shift` (Hold) | High-speed burst (`35–42 u/s`) draining Stamina; cancels foraging immediately if tapped |
+| Hide Behind Tree | `F` or `C` | Duck behind glowing Evergreen Hiding Trees to evade patrols & rapidly recharge Stamina |
+| Resize Minimap | `M` | Cycle transparent top minimap between Compact, Large, and Full Tactical Overlay |
 | Pause | `Esc` or `P` | Pause menu & control reference |
 
 ---
 
-## 4. Gameplay Systems
+## 4. 5-Stage Western Washington Progression
 
-### Objectives & Scoring
-- **Collect All Food:** Gather all glowing **Snazzle-Berries** (`+4` Stamina) and **Golden Honey-Cones** (`+35` Stamina + burst).
-- **Rescue Forest Babies:** Touch a crying baby woodland animal (**Puff-Owl**, **Swirl-Fox**, **Bouncy-Fawn**, **Tuft-Bear**) to scoop them onto Henry's back, then run into their glowing emerald **Parent Nest** for a reunion burst and full Stamina refill.
-- **Win Condition:** 100% Food Collected + 100% Baby Animals Reunited.
+1. **Stage 1 — Chuckanut Mountains (`11×11`)**: Coastal sandstone & evergreens; Bellingham Bay + San Juan Islands + ferry skyline. *Endangered Rescues:* Marbled Murrelet, Tufted Puffin.
+2. **Stage 2 — Olympic Rainforest (`13×13`)**: Hoh moss evergreens & sword ferns under towering snow-capped **Olympic Mountains**. *Endangered Rescues:* Northern Spotted Owl, Pacific Fisher.
+3. **Stage 3 — The Enchantments (`13×13`)**: Granite spires, golden Subalpine Larches, and interior **alpine lakes (`~`)** where hunters spot Henry straight across open water! *Endangered Rescues:* Oregon Spotted Frog, Western Pond Turtle, Gray Wolf.
+4. **Stage 4 — Seattle (`15×15`)**: Whimsical **Space Needle**, animated **Monorail**, distant Rainier skyline, and **pedestrian crowds** whose shocked gasps alert nearby hunters! *Endangered Rescues:* Taylor's Checkerspot Butterfly, Pygmy Rabbit, Streaked Horned Lark.
+5. **Stage 5 — Mount Rainier (`15×15`)**: Massive alpenglow glacier summit, falling snow, **uphill slowdowns**, and **unstoppable downhill snow slides**. *Endangered Rescues:* Cascade Red Fox, Mt. Rainier White-Tailed Ptarmigan, Canada Lynx, Grizzly Bear.
 
-### Hunter AI, Track Sniffing & Escape Chase
-- **Patrol & Footprint Tracking:** Hunters roam the maze projecting visible floor searchlight cones and switch into **`Tracking`** mode if they discover fresh Bigfoot footprints left along the trail.
-- **Focusing:** Catching Henry out in the open fills the camera viewfinder meter. Hide behind a tree, turn a corner, or reverse to break lock.
-- **SNAP! Flee to Car:** At 100% focus, the hunter snaps a photo and sprints along the shortest BFS route toward the nearest parked **Escape Jeep**.
-- **Steal the Camera:** Catch up using Sprint (`Shift`) and maze shortcuts to bump the hunter, knock the camera away, delete the photo, stun the hunter, and continue your run! If the hunter reaches the jeep, they drive off with proof — Game Over!
+---
 
-### 6-Level Progression
-1. **Level 1 — Whispering Tuft Trail** (`11×11`, 1 Hunter, 1 Baby, 1 Jeep)
-2. **Level 2 — Berry-Bounce Hollow** (`13×13`, 2 Hunters, 2 Babies, 1 Jeep)
-3. **Level 3 — Topsy-Turvy Timber** (`13×13`, 2 Hunters, 2 Babies, 1 Jeep)
-4. **Level 4 — Snap-Happy Swamp** (`15×15`, 3 Hunters, 3 Babies, 2 Jeeps)
-5. **Level 5 — Swoop-a-Loop Canopy** (`15×15`, 3 Hunters, 3 Babies, 2 Jeeps)
-6. **Level 6 — Mount Squatch-a-Lot** (`17×17`, 4 Hunters, 4 Babies, 2 Jeeps)
+## 5. Dr. Seuss Pacific Northwest Flora & Fauna Catalog
+
+### Native PNW Flora (Seussian 3D Biome Palette)
+- **Canopy & Structural Evergreens:** Coastal Douglas Fir, Western Red Cedar, Sitka Spruce, Western Hemlock (with trademark drooping Dr. Seuss leader tip), Subalpine Larch (Enchantments gold), Pacific Madrone (Chuckanut curving orange-peeling trunks), Bigleaf Maple (moss-draped branches), Red Alder, Vine Maple arches.
+- **Edible & Harvestable Flora:** Wild Pacific Raspberry / Salmonberry (`.` Quick-Swipe), Wild Evergreen Blueberry & Mountain Huckleberry (`U` `0.85s` Timed Pick), Washington Honeycrisp & Cosmic Crisp Apple Trees (`A` `1.6s` Climb & Shake).
+- **Understory, Hedge Walls & Mountain Wildflowers:** Salal & Oregon Grape hedges (`#`), Western Sword Fern, Licorice Fern, Devil's Club, Old Man's Beard Hanging Lichen, Mossy Nurse Logs, Skunk Cabbage lanterns, Avalanche Lily, Broadleaf Lupine, Fireweed spires, Scarlet Indian Paintbrush, Pacific Golden Chanterelle mushrooms, Beargrass Truffula pom-poms.
+
+### Washington State Endangered, Threatened & Iconic Fauna
+- **14 Rescuable Endangered/Threatened Baby-Parent Pairs:** Marbled Murrelet (`1`), Tufted Puffin (`2`), Northern Spotted Owl (`3`), Pacific Fisher (`4`), Oregon Spotted Frog (`5`), Western Pond Turtle (`6`), Gray Wolf (`7`), Taylor's Checkerspot Butterfly (`8`), Columbia Basin Pygmy Rabbit (`9`), Streaked Horned Lark (`0`), Cascade Red Fox (`K`), Mt. Rainier White-Tailed Ptarmigan (`P`), Canada Lynx (`Y`), Grizzly Bear (`Z`).
+- **Additional WA Imperiled & Iconic Backdrop Species Referenced:** Southern Resident Orca, Chinook Salmon, Woodland Caribou, Mazama Pocket Gopher, North American Wolverine, Western Snowy Plover, Yellow-Billed Cuckoo, Northern Leopard Frog, Island Marble & Oregon Silverspot Butterflies, Suckley's Cuckoo Bumble Bee, Steller's Jay, Harbor Seal.
