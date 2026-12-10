@@ -814,6 +814,90 @@ export function animateHenry(rig, dt, state) {
 // =====================================================================
 export function createHunterModel(visionRange = 25, visionAngle = 0.56) {
   const root = new THREE.Group();
+  const customHunter = hasMeshyModel('sasquatch_hunter') ? instantiateMeshyModel('sasquatch_hunter', 3.8) : null;
+
+  if (customHunter) {
+    const body = new THREE.Group();
+    body.add(customHunter.group);
+    root.add(body);
+
+    const legL = new THREE.Group();
+    const legR = new THREE.Group();
+    const armsPivot = new THREE.Group();
+    armsPivot.position.set(0, 1.92, 0.18);
+    body.add(armsPivot);
+
+    const cameraGroup = new THREE.Group();
+    cameraGroup.position.set(0, 0.2, 0.72);
+    const flashBulb = new THREE.Mesh(
+      new THREE.SphereGeometry(0.18, 8, 8),
+      new THREE.MeshBasicMaterial({ color: '#fff3a8' })
+    );
+    const cameraGlow = new THREE.Mesh(
+      new THREE.RingGeometry(0.48, 0.74, 18),
+      new THREE.MeshBasicMaterial({ color: '#ffe14d', side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+    );
+    cameraGlow.position.set(0, 0.45, 0);
+    cameraGlow.visible = false;
+    cameraGroup.add(flashBulb, cameraGlow);
+    armsPivot.add(cameraGroup);
+
+    const stunGroup = new THREE.Group();
+    stunGroup.position.set(0, 4.1, 0);
+    stunGroup.visible = false;
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2;
+      const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), new THREE.MeshBasicMaterial({ color: '#ffd93d' }));
+      star.position.set(Math.cos(a) * 0.65, 0, Math.sin(a) * 0.65);
+      stunGroup.add(star);
+    }
+    body.add(stunGroup);
+
+    const coneShape = new THREE.Shape();
+    coneShape.moveTo(0, 0);
+    for (let i = 0; i <= 18; i++) {
+      const a = -visionAngle + (i / 18) * (visionAngle * 2);
+      coneShape.lineTo(Math.sin(a) * visionRange, Math.cos(a) * visionRange);
+    }
+    coneShape.closePath();
+    const coneGeo = new THREE.ShapeGeometry(coneShape);
+    coneGeo.rotateX(Math.PI / 2);
+    const visionMat = new THREE.MeshBasicMaterial({
+      color: '#ffe066',
+      transparent: true,
+      opacity: 0.25,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const visionCone = new THREE.Mesh(coneGeo, visionMat);
+    visionCone.position.y = 0.18;
+    root.add(visionCone);
+
+    const alertBeacon = new THREE.Mesh(
+      new THREE.ConeGeometry(0.32, 0.85, 6),
+      new THREE.MeshBasicMaterial({ color: '#ff3b3b' })
+    );
+    alertBeacon.rotation.x = Math.PI;
+    alertBeacon.position.set(0, 4.4, 0);
+    alertBeacon.visible = false;
+    root.add(alertBeacon);
+
+    return {
+      root,
+      body,
+      legL,
+      legR,
+      armsPivot,
+      cameraGroup,
+      cameraGlow,
+      flashBulb,
+      stunGroup,
+      visionCone,
+      visionMat,
+      alertBeacon,
+      mixer: customHunter.mixer,
+    };
+  }
 
   const plaidMat = new THREE.MeshToonMaterial({ map: createPlaidTexture(), gradientMap: getToonGradient() });
   const vestMat = toonMat('#c5a365');
@@ -1474,6 +1558,28 @@ export function createForageMesh(foodType = 'raspberry', barkMat = null) {
   const g = new THREE.Group();
 
   if (foodType === 'blueberry') {
+    const customBlue = hasMeshyModel('pnw_blueberry_bush') ? instantiateMeshyModel('pnw_blueberry_bush', 3.2) : null;
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(2.6, 3.15, 24),
+      new THREE.MeshBasicMaterial({ color: '#619bff', transparent: true, opacity: 0.72, side: THREE.DoubleSide })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.14;
+    if (customBlue) {
+      g.add(customBlue.group, ring);
+      const berriesGroup = new THREE.Group();
+      const blueMat = toonMat('#3874ff', { emissive: '#1438a8', emissiveIntensity: 0.48 });
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const b = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), blueMat);
+        b.position.set(Math.cos(a) * 1.25, 1.5 + (i % 2) * 0.45, Math.sin(a) * 1.25);
+        berriesGroup.add(b);
+      }
+      g.add(berriesGroup);
+      g.userData = { berriesGroup, progressRing: ring };
+      return g;
+    }
+
     // Rich indigo-green Dr. Seuss Blueberry Bush + plump cobalt berries + ground harvest ring
     const bushMat = toonMat('#1c6e58');
     const dome1 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.55, 1), bushMat);
@@ -1494,21 +1600,37 @@ export function createForageMesh(foodType = 'raspberry', barkMat = null) {
       b.position.set(Math.cos(a) * 1.15, 1.35 + (i % 3) * 0.36, Math.sin(a) * 1.15);
       berriesGroup.add(b);
     }
-    g.add(berriesGroup);
-
-    const ring = new THREE.Mesh(
-      new THREE.RingGeometry(2.6, 3.15, 24),
-      new THREE.MeshBasicMaterial({ color: '#619bff', transparent: true, opacity: 0.72, side: THREE.DoubleSide })
-    );
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.y = 0.14;
-    g.add(ring);
+    g.add(berriesGroup, ring);
 
     g.userData = { berriesGroup, progressRing: ring };
     return g;
   }
 
   if (foodType === 'apple') {
+    const customApple = hasMeshyModel('pnw_apple_tree') ? instantiateMeshyModel('pnw_apple_tree', 9.8) : null;
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(2.8, 3.55, 24),
+      new THREE.MeshBasicMaterial({ color: '#ff5252', transparent: true, opacity: 0.78, side: THREE.DoubleSide })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.14;
+    if (customApple) {
+      const canopyGroup = new THREE.Group();
+      canopyGroup.add(customApple.group);
+      const applesGroup = new THREE.Group();
+      const appleMat = toonMat('#ff2b3a', { emissive: '#a80f1c', emissiveIntensity: 0.42 });
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const ap = new THREE.Mesh(new THREE.SphereGeometry(0.38, 8, 8), appleMat);
+        ap.position.set(Math.cos(a) * 2.1, 6.8 + (i % 2) * 0.9, Math.sin(a) * 2.1);
+        applesGroup.add(ap);
+      }
+      canopyGroup.add(applesGroup);
+      g.add(canopyGroup, ring);
+      g.userData = { canopyGroup, applesGroup, progressRing: ring };
+      return g;
+    }
+
     // Climbable Crooked Dr. Seuss Washington Apple Tree!
     const tBark = barkMat || toonMat('#7a4526');
     const trunkCurve = new THREE.CatmullRomCurve3([
@@ -1549,15 +1671,7 @@ export function createForageMesh(foodType = 'raspberry', barkMat = null) {
       applesGroup.add(ap);
     }
     canopyGroup.add(applesGroup);
-    g.add(canopyGroup);
-
-    const ring = new THREE.Mesh(
-      new THREE.RingGeometry(2.8, 3.55, 24),
-      new THREE.MeshBasicMaterial({ color: '#ff5252', transparent: true, opacity: 0.78, side: THREE.DoubleSide })
-    );
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.y = 0.14;
-    g.add(ring);
+    g.add(canopyGroup, ring);
 
     g.userData = { canopyGroup, applesGroup, progressRing: ring };
     return g;
@@ -1565,6 +1679,15 @@ export function createForageMesh(foodType = 'raspberry', barkMat = null) {
 
   // Wild Pacific Raspberry (Quick-Swipe!)
   const berriesGroup = new THREE.Group();
+  const customRasp = hasMeshyModel('pnw_raspberry_bramble') ? instantiateMeshyModel('pnw_raspberry_bramble', 1.4) : null;
+  if (customRasp) {
+    customRasp.group.position.y = -0.65;
+    berriesGroup.add(customRasp.group);
+    g.add(berriesGroup);
+    g.userData = { berriesGroup };
+    return g;
+  }
+
   const raspMat = toonMat('#ff2b7a', { emissive: '#b81150', emissiveIntensity: 0.44 });
   const c = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 8), raspMat);
   const d1 = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 6), raspMat);
@@ -1591,6 +1714,13 @@ export function createBerryMesh(isHoney = false) {
 // =====================================================================
 export function createPedestrianModel(seed = 1) {
   const g = new THREE.Group();
+  const customPed = hasMeshyModel('seattle_pedestrian') ? instantiateMeshyModel('seattle_pedestrian', 3.0) : null;
+  if (customPed) {
+    g.add(customPed.group);
+    g.userData = { mixer: customPed.mixer };
+    return g;
+  }
+
   const coatColors = ['#ffbe2e', '#22b8cf', '#ff6b6b', '#51cf66', '#9b5de5', '#ff922b'];
   const coatMat = toonMat(coatColors[seed % coatColors.length]);
   const pantsMat = toonMat('#2f3a4a');

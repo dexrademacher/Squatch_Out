@@ -1183,9 +1183,11 @@ export class GameEngine {
       ped.yaw = lerpAngle(ped.yaw, dVec.yaw, 9 * dt);
       ped.cycle += dt * 9.5;
 
-      ped.mesh.position.set(ped.x, Math.abs(Math.sin(ped.cycle)) * 0.14, ped.z);
+      ped.mesh.position.set(ped.x, ped.mesh.userData.mixer ? 0 : Math.abs(Math.sin(ped.cycle)) * 0.14, ped.z);
       ped.mesh.rotation.y = ped.yaw;
-      if (ped.mesh.userData.legL) {
+      if (ped.mesh.userData.mixer) {
+        ped.mesh.userData.mixer.update(dt);
+      } else if (ped.mesh.userData.legL) {
         ped.mesh.userData.legL.rotation.x = Math.sin(ped.cycle) * 0.7;
         ped.mesh.userData.legR.rotation.x = -Math.sin(ped.cycle) * 0.7;
       }
@@ -1484,8 +1486,13 @@ export class GameEngine {
         }
       }
 
-      hu.rig.legL.rotation.x = Math.sin(hu.runCycle) * (hu.state === 'focusing' ? 0.1 : 0.75);
-      hu.rig.legR.rotation.x = -Math.sin(hu.runCycle) * (hu.state === 'focusing' ? 0.1 : 0.75);
+      if (hu.rig.mixer) {
+        const speedMul = hu.state === 'focusing' ? 0.15 : hu.state === 'fleeing' ? 1.55 : hu.state === 'tracking' ? 1.25 : 1.0;
+        hu.rig.mixer.update(dt * speedMul);
+      } else {
+        hu.rig.legL.rotation.x = Math.sin(hu.runCycle) * (hu.state === 'focusing' ? 0.1 : 0.75);
+        hu.rig.legR.rotation.x = -Math.sin(hu.runCycle) * (hu.state === 'focusing' ? 0.1 : 0.75);
+      }
       hu.rig.root.position.set(hu.x, 0, hu.z);
       hu.rig.root.rotation.y = hu.yaw;
     }
