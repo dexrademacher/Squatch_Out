@@ -1,0 +1,288 @@
+{
+  "version": "1.0.0",
+  "styleBible": "Whimsical 3D Dr. Seuss storybook stylized game art, bold hand-painted PBR textures, gently curving organic silhouettes, chunky readable shapes, vibrant Pacific Northwest palette, clean game-ready topology, no text or watermarks",
+  "apiDefaults": {
+    "ai_model": "meshy-t2.5",
+    "should_texture": true,
+    "texture_model": "meshy-7",
+    "enable_pbr": true,
+    "texture_resolution": "2k",
+    "target_formats": ["glb"]
+  },
+  "assets": [
+    {
+      "id": "sasquatch_hunter",
+      "name": "Sasquatch Hunter (Rigged)",
+      "tier": 1,
+      "category": "character",
+      "target_polycount": 14000,
+      "pose_mode": "a-pose",
+      "rig": true,
+      "targetHeight": 3.8,
+      "prompt": "Whimsical 3D Dr. Seuss stylized cartoon Sasquatch hunter explorer character, full body standing in A-pose, wearing oversized khaki pith helmet, red and black plaid flannel shirt, puffy tan safari vest with pockets, brown hiking boots, chunky retro DSLR camera hanging on neck strap, bushy handlebar mustache, bold stylized storybook PBR textures, game-ready character"
+    },
+    {
+      "id": "escape_jeep",
+      "name": "Wood-Paneled Cryptid Escape Jeep",
+      "tier": 1,
+      "category": "vehicle",
+      "target_polycount": 14000,
+      "targetHeight": 4.4,
+      "prompt": "Whimsical 3D Dr. Seuss stylized retro 1970s Pacific Northwest off-road safari jeep, teal painted body with curved warm wood-grain side paneling, oversized chunky mud tires, slightly tilted cream roof with spinning radar dish and camping luggage rack, round cartoon headlights, bold vibrant storybook game art PBR textures"
+    },
+    {
+      "id": "seattle_pedestrian",
+      "name": "PNW Raincoat & Coffee Sightseer",
+      "tier": 1,
+      "category": "character",
+      "target_polycount": 10000,
+      "pose_mode": "a-pose",
+      "rig": true,
+      "targetHeight": 3.0,
+      "prompt": "Whimsical 3D Dr. Seuss stylized Seattle Pacific Northwest pedestrian character, full body A-pose, wearing bright yellow hooded raincoat, colorful knit beanie, dark hiking pants, rain boots, holding a steaming paper coffee cup, cheerful cartoon proportions, clean hand-painted stylized PBR game textures"
+    },
+    {
+      "id": "pnw_apple_tree",
+      "name": "Climbable Washington Honeycrisp Apple Tree",
+      "tier": 1,
+      "category": "forage",
+      "target_polycount": 12000,
+      "targetHeight": 9.8,
+      "prompt": "Whimsical 3D Dr. Seuss storybook Washington apple tree with curving striped brown-and-teal trunk, climbable crooked branches, lush bouncy emerald leaf canopy clusters loaded with oversized glossy crimson Honeycrisp apples, bold stylized cartoon PBR game textures, isolated centered on bottom origin"
+    },
+    {
+      "id": "pnw_blueberry_bush",
+      "name": "Wild Evergreen Blueberry Bush",
+      "tier": 1,
+      "category": "forage",
+      "target_polycount": 8000,
+      "targetHeight": 3.2,
+      "prompt": "Whimsical 3D Dr. Seuss Pacific Northwest wild evergreen blueberry shrub, lush rounded swirling indigo-emerald leaf clusters packed with oversized plump glowing cobalt blueberries and small pink bell blossoms, stylized storybook hand-painted PBR game asset"
+    },
+    {
+      "id": "pnw_raspberry_bramble",
+      "name": "Wild Pacific Raspberry Cluster",
+      "tier": 1,
+      "category": "forage",
+      "target_polycount": 5000,
+      "targetHeight": 1.6,
+      "prompt": "Whimsical 3D Dr. Seuss stylized plump wild Pacific raspberry and salmonberry cluster with glossy magenta-crimson drupelets and curling bright emerald crown leaves, vibrant stylized game collectible prop, clean PBR textures"
+    },
+    {
+      "id": "douglas_fir_seuss",
+      "name": "Twisted Dr. Seuss Coastal Douglas Fir",
+      "tier": 2,
+      "category": "flora",
+      "target_polycount": 12000,
+      "targetHeight": 16.0,
+      "prompt": "Whimsical 3D Dr. Seuss stylized Pacific Northwest Coastal Douglas Fir evergreen tree, gently S-curved textured bark trunk with flared roots, asymmetrical swooping layered teal-emerald pine needle bough skirts and characteristic nodding crooked hemlock leader tip, rich storybook PBR game asset"
+    },
+    {
+      "id": "pacific_madrone_tree",
+      "name": "Curving Pacific Madrone Coastal Tree",
+      "tier": 2,
+      "category": "flora",
+      "target_polycount": 11000,
+      "targetHeight": 13.0,
+      "prompt": "Whimsical 3D Dr. Seuss stylized Pacific Madrone tree from Washington San Juan Islands and Chuckanut cliffs, dramatic twisting smooth cinnamon-terracotta peeling bark trunk and limbs, glossy emerald oval leaf puffs with bright orange berry clusters, storybook PBR game art"
+    },
+    {
+      "id": "sitka_spruce_moss",
+      "name": "Hoh Moss-Draped Sitka Spruce",
+      "tier": 2,
+      "category": "flora",
+      "target_polycount": 13000,
+      "targetHeight": 18.0,
+      "prompt": "Whimsical 3D Dr. Seuss stylized ancient Olympic Rainforest Sitka Spruce tree, massive buttressed mossy root base, twisted furrowed trunk draped in lush curtains of chartreuse hanging clubmoss and licorice ferns, layered emerald evergreen boughs, hand-painted PBR game asset"
+    },
+    {
+      "id": "subalpine_larch_gold",
+      "name": "Enchantments Golden Subalpine Larch",
+      "tier": 2,
+      "category": "flora",
+      "target_polycount": 10000,
+      "targetHeight": 14.0,
+      "prompt": "Whimsical 3D Dr. Seuss stylized autumn Subalpine Larch evergreen tree from Washington Enchantments mountains, gnarly wind-swept weathered timber trunk gripping pale granite rock base, radiant glowing butter-gold and amber feathery needle tufts, storybook game PBR asset"
+    },
+    {
+      "id": "snow_subalpine_fir",
+      "name": "Snow-Laden Cascade Subalpine Fir",
+      "tier": 2,
+      "category": "flora",
+      "target_polycount": 11000,
+      "targetHeight": 15.0,
+      "prompt": "Whimsical 3D Dr. Seuss stylized snow-covered Mount Rainier and Mount Baker alpine fir tree, gently curved crooked spire silhouette, deep blue-green evergreen boughs heavily piled with puffy cartoon white snow cushions and soft blue ice icicles, stylized game PBR asset"
+    },
+    {
+      "id": "hiding_cedar_tree",
+      "name": "Hollow Giant Western Red Cedar (Hiding Tree)",
+      "tier": 2,
+      "category": "flora",
+      "target_polycount": 12000,
+      "targetHeight": 15.0,
+      "prompt": "Whimsical 3D Dr. Seuss stylized colossal Western Red Cedar shelter tree with extra-wide fluted chocolate-reddish bark trunk, giant welcoming gnarled root alcove at the base big enough for a Sasquatch to duck behind, glowing mint-emerald drooping boughs, storybook game asset"
+    },
+    {
+      "id": "nurse_log_obstacle",
+      "name": "Mossy Fallen Nurse Log (Jump Obstacle)",
+      "tier": 2,
+      "category": "obstacle",
+      "target_polycount": 8000,
+      "targetHeight": 2.2,
+      "prompt": "Whimsical 3D Dr. Seuss stylized fallen Pacific Northwest nurse log lying horizontally, striped warm cedar bark upholstered in thick emerald moss cushions, tiny sprouting baby evergreen seedlings and bright apricot golden chanterelle mushrooms on top, stylized game obstacle"
+    },
+    {
+      "id": "vine_maple_arch",
+      "name": "Crooked Vine Maple Arch (Slide Obstacle)",
+      "tier": 2,
+      "category": "obstacle",
+      "target_polycount": 9000,
+      "targetHeight": 5.0,
+      "prompt": "Whimsical 3D Dr. Seuss stylized Pacific Northwest Vine Maple natural tunnel arch, two gnarled mossy trunks curving together overhead into an asymmetrical archway draped with emerald maple leaves and bright salmonberry blossoms, low clearance underneath for sliding, game obstacle"
+    },
+    {
+      "id": "san_juan_driftwood_rocks",
+      "name": "San Juan Rocky Beach & Driftwood Cluster",
+      "tier": 3,
+      "category": "boundary",
+      "target_polycount": 10000,
+      "targetHeight": 4.2,
+      "prompt": "Whimsical 3D Dr. Seuss stylized Pacific Northwest rocky beach shoreline cluster, smooth dark wet coastal basalt tidepool boulders, weathered silver-gray tangled driftwood logs, olive kelp ribbons, barnacles, and tufts of golden coastal dune grass, stylized hand-painted PBR game environment kit"
+    },
+    {
+      "id": "chuckanut_sandstone_bluff",
+      "name": "Chuckanut Stratified Sandstone Cliff Rock",
+      "tier": 3,
+      "category": "boundary",
+      "target_polycount": 10000,
+      "targetHeight": 8.0,
+      "prompt": "Whimsical 3D Dr. Seuss stylized Pacific Northwest Chuckanut sandstone coastal cliff outcrop, curved warm ochre and terracotta layered sedimentary rock strata with emerald moss caps and unfurling sword ferns tucked in cracks, vibrant storybook game environment rock"
+    },
+    {
+      "id": "enchantments_granite_crag",
+      "name": "Enchantments Cascade Granite Boulder Crag",
+      "tier": 3,
+      "category": "boundary",
+      "target_polycount": 10000,
+      "targetHeight": 9.0,
+      "prompt": "Whimsical 3D Dr. Seuss stylized jagged pale-silver granite alpine crag boulder formation from Washington Enchantments, chiseled storybook facets dusted with snow patches and vibrant yellow-green alpine lichen, clean game-ready PBR environment rock"
+    },
+    {
+      "id": "rainier_glacier_serac",
+      "name": "Mount Rainier Glacial Blue Ice Serac",
+      "tier": 3,
+      "category": "boundary",
+      "target_polycount": 9000,
+      "targetHeight": 9.5,
+      "prompt": "Whimsical 3D Dr. Seuss stylized alpine glacier ice serac and wind-sculpted snow cornice ridge, curved glowing cyan-blue faceted glacial ice layered beneath puffy white snowdrifts with soft alpenglow highlights, game environment cliff prop"
+    },
+    {
+      "id": "seattle_storefront_seuss",
+      "name": "Dr. Seuss Emerald City Pike Place Storefront",
+      "tier": 3,
+      "category": "boundary",
+      "target_polycount": 13000,
+      "targetHeight": 14.0,
+      "prompt": "Whimsical 3D Dr. Seuss stylized Seattle Emerald City corner storefront building, slightly crooked charming storybook architecture in deep teal and brick red, striped fabric market awning, warm glowing multi-pane shop windows, rooftop cedar planter garden, hand-painted PBR game asset"
+    },
+    {
+      "id": "lime_kiln_lighthouse",
+      "name": "San Juan Lime Kiln Lighthouse Landmark",
+      "tier": 3,
+      "category": "landmark",
+      "target_polycount": 12000,
+      "targetHeight": 24.0,
+      "prompt": "Whimsical 3D Dr. Seuss stylized San Juan Island Lime Kiln coastal lighthouse on mossy basalt rocks, charming gently leaning white stucco and crimson striped tower, dark iron gallery rail, glowing golden glass lantern room, bright red cupola dome, storybook PBR game landmark"
+    },
+    {
+      "id": "space_needle_seuss",
+      "name": "Whimsical Dr. Seuss Space Needle",
+      "tier": 3,
+      "category": "landmark",
+      "target_polycount": 14000,
+      "targetHeight": 45.0,
+      "prompt": "Whimsical 3D Dr. Seuss stylized Seattle Space Needle tower, graceful sweeping white tripod legs hugging a teal core, playfully tilted flying-saucer observation deck with glowing turquoise windows, gold halo rim, and tall red-tipped spire, vibrant storybook PBR landmark"
+    },
+    {
+      "id": "salish_orca_whale",
+      "name": "Breaching Southern Resident Orca",
+      "tier": 3,
+      "category": "landmark",
+      "target_polycount": 9000,
+      "targetHeight": 6.0,
+      "prompt": "Whimsical 3D Dr. Seuss stylized Pacific Northwest Southern Resident Orca killer whale arched dynamically mid-breach, glossy midnight black body with crisp white oval eye patches, creamy belly, tall dramatic dorsal fin, stylized storybook PBR 3D asset"
+    },
+    {
+      "id": "puget_sound_ferry",
+      "name": "Washington State Puget Sound Ferry",
+      "tier": 3,
+      "category": "landmark",
+      "target_polycount": 11000,
+      "targetHeight": 8.0,
+      "prompt": "Whimsical 3D Dr. Seuss stylized Washington State evergreen-and-white passenger car ferry boat, slightly chunky rounded cartoon double-ended hull, emerald green stripe, warm glowing passenger cabin windows, cute smokestack puffing curls, stylized game asset"
+    },
+    {
+      "id": "animal_spotted_owl",
+      "name": "Northern Spotted Owl Chick",
+      "tier": 4,
+      "category": "animal",
+      "target_polycount": 7000,
+      "targetHeight": 1.6,
+      "prompt": "Adorable whimsical 3D Dr. Seuss stylized baby Northern Spotted Owl chick, plump round chocolate brown feathered body with white polka dots, giant expressive bright eyes, tiny golden beak, crooked fluffy ear tufts, storybook PBR game character"
+    },
+    {
+      "id": "animal_tufted_puffin",
+      "name": "Tufted Puffin Chick",
+      "tier": 4,
+      "category": "animal",
+      "target_polycount": 7000,
+      "targetHeight": 1.6,
+      "prompt": "Adorable whimsical 3D Dr. Seuss stylized baby Tufted Puffin seabird from Washington coast, round tuxedo charcoal-black and cream body, oversized bright tangerine triangular beak, dramatic swirling golden eyebrow plumes, cute webbed orange feet, game asset"
+    },
+    {
+      "id": "animal_sea_otter",
+      "name": "Northern Sea Otter Pup",
+      "tier": 4,
+      "category": "animal",
+      "target_polycount": 7500,
+      "targetHeight": 1.5,
+      "prompt": "Adorable whimsical 3D Dr. Seuss stylized baby Northern Sea Otter pup from San Juan Islands, ultra-fluffy warm chocolate-brown fur with creamy round whisker cheeks, tiny round ears, cute button nose, flat paddle tail, cradling a tiny teal sea star, stylized PBR game asset"
+    },
+    {
+      "id": "animal_island_marble",
+      "name": "Island Marble Butterfly",
+      "tier": 4,
+      "category": "animal",
+      "target_polycount": 5000,
+      "targetHeight": 1.4,
+      "prompt": "Whimsical 3D Dr. Seuss stylized endangered Island Marble Butterfly from San Juan Island, large sculptural wings with luminous alabaster cream upper patterns and emerald-green marbled veins, cute fuzzy body and curled antennae, vibrant game collectible"
+    },
+    {
+      "id": "animal_wolverine",
+      "name": "North American Wolverine Kit",
+      "tier": 4,
+      "category": "animal",
+      "target_polycount": 7500,
+      "targetHeight": 1.6,
+      "prompt": "Adorable whimsical 3D Dr. Seuss stylized baby North American Wolverine kit from Mount Baker Wilderness, chunky chocolate-brown fur with bold sweeping caramel-gold flank stripes, oversized snowshoe paws, cute round ears, fluffy low tail, stylized game asset"
+    },
+    {
+      "id": "animal_cascade_fox",
+      "name": "Cascade Red Fox Kit",
+      "tier": 4,
+      "category": "animal",
+      "target_polycount": 7500,
+      "targetHeight": 1.6,
+      "prompt": "Adorable whimsical 3D Dr. Seuss stylized baby Cascade Red Fox kit from Mount Rainier, fiery crimson-orange fluffy coat, oversized pointed ears, giant snow-white-tipped curling bottle-brush tail, bright curious storybook eyes, clean PBR game asset"
+    },
+    {
+      "id": "animal_canada_lynx",
+      "name": "Canada Lynx Kitten",
+      "tier": 4,
+      "category": "animal",
+      "target_polycount": 7500,
+      "targetHeight": 1.6,
+      "prompt": "Adorable whimsical 3D Dr. Seuss stylized baby Canada Lynx kitten, silver-buff plush fur, dramatic tall black-tufted pointed ears, puffy cheek ruffs, giant furry snowshoe paws, bobbed black-tipped tail, storybook PBR game character"
+    }
+  ]
+}

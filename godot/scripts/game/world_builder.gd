@@ -406,19 +406,19 @@ static func build_level(parent: Node3D, level: Dictionary, parsed: Dictionary) -
 	gnd_mesh.size = Vector2(cols * tile + 260.0, rows * tile + 260.0)
 	_add(world_root, gnd_mesh, toon_mat(theme["ground_color"]), Vector3(cols * tile * 0.5 - tile * 0.5, 0.0, rows * tile * 0.5 - tile * 0.5))
 
-	var wall_mat := toon_mat(theme["wall_color"])
-	var crown_mat := toon_mat(theme["wall_trim"])
 	var trail_mat := toon_mat(theme["trail_color"])
-	var lake_mat := unshaded_alpha(Color("#20c4d4", 0.86))
+	var lake_mat := unshaded_alpha(Color("#19aad4" if biome == "sanjuan" else "#20c4d4", 0.88))
 	var slope_mat := toon_mat(Color("#bce9ff"), Color("#1e6e9c"), 0.25)
 	var bark_mat := toon_mat(theme["trunk_primary"])
 	var stripe_mat := toon_mat(theme["trunk_stripe"])
 	var canopy_colors: Array = theme["canopy_colors"]
 
-	var wall_box := BoxMesh.new(); wall_box.size = Vector3(tile + 0.35, 10.6, tile + 0.35)
-	var wall_crown := BoxMesh.new(); wall_crown.size = Vector3(tile + 1.2, 2.8, tile + 1.2)
-	var wall_base := BoxMesh.new(); wall_base.size = Vector3(tile + 0.75, 1.8, tile + 0.75)
-	var tile_plane := PlaneMesh.new(); tile_plane.size = Vector2(tile + 0.2, tile + 0.2)
+	var tile_plane := PlaneMesh.new(); tile_plane.size = Vector2(tile + 0.25, tile + 0.25)
+	var mound_mesh := SphereMesh.new(); mound_mesh.radius = 6.5; mound_mesh.height = 8.4
+	var bush_mesh := SphereMesh.new(); bush_mesh.radius = 3.8; bush_mesh.height = 5.6
+	var rock_mesh := SphereMesh.new(); rock_mesh.radius = 3.6; rock_mesh.height = 5.2
+	var serac_mesh := CylinderMesh.new(); serac_mesh.top_radius = 0.2; serac_mesh.bottom_radius = 3.4; serac_mesh.height = 9.0
+	var drift_mesh := CylinderMesh.new(); drift_mesh.top_radius = 0.45; drift_mesh.bottom_radius = 0.65; drift_mesh.height = 8.6
 
 	var slope_lookup: Dictionary = {}
 	for s in parsed.get("slopes", []):
@@ -449,21 +449,77 @@ static func build_level(parent: Node3D, level: Dictionary, parsed: Dictionary) -
 
 			if ch == "#":
 				var near_trail := false
+				var near_water := false
 				for off: Vector2i in [Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0)]:
 					var nr: int = r + off.y
 					var nc: int = c + off.x
-					if nr >= 0 and nr < rows and nc >= 0 and nc < cols and (grid[nr] as String).substr(nc, 1) != "#":
-						near_trail = true
-						break
-				_add(world_root, wall_box, wall_mat, Vector3(wx, 5.3, wz))
-				_add(world_root, wall_crown, crown_mat, Vector3(wx, 11.2, wz))
-				if near_trail and biome != "seattle":
-					_add(world_root, wall_base, bark_mat, Vector3(wx, 0.9, wz))
-					var tree_col: Color = canopy_colors[seed_val % canopy_colors.size()]
-					var tr := _create_seuss_evergreen(bark_mat, stripe_mat, tree_col, seed_val, false, biome)
-					var tr_node: Node3D = tr["node"]
-					tr_node.position = Vector3(wx + sin(float(seed_val)) * 2.4, 7.6, wz + cos(float(seed_val)) * 2.4)
-					world_root.add_child(tr_node)
+					if nr >= 0 and nr < rows and nc >= 0 and nc < cols:
+						var nch := (grid[nr] as String).substr(nc, 1)
+						if nch == "~":
+							near_water = true
+						elif nch != "#":
+							near_trail = true
+				if not near_trail and not near_water:
+					continue
+
+				var is_coast_rim := (r == 0 or c == 0)
+				if biome == "sanjuan" and (is_coast_rim or near_water):
+					# Natural Rocky Salish Sea Beach & Driftwood Shoreline (open to Orcas & Lighthouse!)
+					_add(world_root, mound_mesh, toon_mat(Color("#d9c293")), Vector3(wx, 0.2, wz), Vector3.ZERO, Vector3(1.85, 0.25, 1.85))
+					for ri in range(4):
+						var a := float(ri) * TAU / 4.0 + float(seed_val % 7) * 0.2
+						var rm := toon_mat(Color("#3d4954") if ri % 2 == 0 else Color("#5e6b73"))
+						_add(world_root, rock_mesh, rm, Vector3(wx + cos(a) * 5.2, 0.8, wz + sin(a) * 5.2), Vector3(0.0, a, 0.0), Vector3(1.15, 0.55, 1.0))
+					_add(world_root, drift_mesh, toon_mat(Color("#b8afa0")), Vector3(wx, 1.1, wz), Vector3(0.0, float(seed_val) * 0.4, PI * 0.48))
+				elif biome == "chuckanut" and is_coast_rim:
+					# Stratified Chuckanut Sandstone Coastal Bluffs
+					for si in range(3):
+						var a := float(si) * TAU / 3.0
+						var sm := toon_mat(Color("#d48e4c") if si % 2 == 0 else Color("#9e5932"))
+						_add(world_root, rock_mesh, sm, Vector3(wx + cos(a) * 4.5, 2.2, wz + sin(a) * 4.5), Vector3.ZERO, Vector3(1.5, 1.15, 1.35))
+					var ctr := _create_seuss_evergreen(bark_mat, stripe_mat, canopy_colors[seed_val % canopy_colors.size()], seed_val, false, biome)
+					(ctr["node"] as Node3D).position = Vector3(wx, 2.0, wz)
+					world_root.add_child(ctr["node"])
+				elif biome == "seattle":
+					# Varied Angled Storybook Storefronts + Awnings + Streetlamps
+					var b_cols := [Color("#2a6c7d"), Color("#c95647"), Color("#4e5d8c"), Color("#2e7d67")]
+					for bi in range(2):
+						var bh := 11.5 + float((seed_val + bi * 5) % 4) * 3.2
+						var bm := BoxMesh.new(); bm.size = Vector3(10.5, bh, 17.5)
+						_add(world_root, bm, toon_mat(b_cols[(seed_val + bi) % b_cols.size()]), Vector3(wx + (-4.4 if bi == 0 else 4.6), bh * 0.5, wz), Vector3(0.0, 0.0, 0.03 if bi == 0 else -0.03))
+						var wm := BoxMesh.new(); wm.size = Vector3(10.8, bh * 0.42, 13.0)
+						_add(world_root, wm, unshaded_alpha(Color("#fff3a8", 0.95)), Vector3(wx + (-4.4 if bi == 0 else 4.6), bh * 0.56, wz))
+				elif biome == "enchantments":
+					# Cascade Granite Crags + Golden Subalpine Larches
+					_add(world_root, mound_mesh, toon_mat(Color("#6b7885")), Vector3(wx, 1.6, wz), Vector3.ZERO, Vector3(1.75, 0.95, 1.75))
+					for gi in range(3):
+						var a := float(gi) * TAU / 3.0
+						_add(world_root, rock_mesh, toon_mat(Color("#8e9ba6")), Vector3(wx + cos(a) * 5.0, 2.6, wz + sin(a) * 5.0), Vector3.ZERO, Vector3(1.25, 1.35, 1.15))
+					for ti in range(2):
+						var ltr := _create_seuss_evergreen(bark_mat, stripe_mat, canopy_colors[(seed_val + ti) % canopy_colors.size()], seed_val + ti * 7, false, biome)
+						(ltr["node"] as Node3D).position = Vector3(wx + (-4.0 if ti == 0 else 4.0), 2.5, wz + (-3.0 if ti == 0 else 3.5))
+						world_root.add_child(ltr["node"])
+				elif biome == "baker" or biome == "rainier":
+					# Sculpted Snowdrifts + Glacier Blue Ice Seracs + Snow-Laden Pines
+					_add(world_root, mound_mesh, toon_mat(Color("#eef8ff")), Vector3(wx, 1.8, wz), Vector3.ZERO, Vector3(1.9, 1.05, 1.9))
+					var ice_m := toon_mat(Color("#7ee0ff"), Color("#1e6e9c"), 0.25)
+					_add(world_root, serac_mesh, ice_m, Vector3(wx + 4.8, 4.2, wz - 3.6), Vector3(0.0, 0.0, 0.16))
+					_add(world_root, rock_mesh, toon_mat(Color("#435561")), Vector3(wx - 4.8, 2.0, wz + 4.2))
+					for ti in range(2):
+						var ptr := _create_seuss_evergreen(bark_mat, stripe_mat, canopy_colors[(seed_val + ti) % canopy_colors.size()], seed_val + ti * 9, false, biome)
+						(ptr["node"] as Node3D).position = Vector3(wx + (-4.0 if ti == 0 else 4.2), 2.2, wz + (3.2 if ti == 0 else -3.0))
+						world_root.add_child(ptr["node"])
+				else:
+					# Impenetrable Dense Dr. Seuss PNW Forest Thicket (Grounded Evergreens + Moss Mounds + Bushes!)
+					_add(world_root, mound_mesh, toon_mat(theme["wall_color"]), Vector3(wx, 1.1, wz), Vector3.ZERO, Vector3(1.88, 0.78, 1.88))
+					for bi in range(4):
+						var a := float(bi) * TAU / 4.0 + 0.4
+						_add(world_root, bush_mesh, toon_mat(theme["wall_trim"]), Vector3(wx + cos(a) * 5.2, 2.2, wz + sin(a) * 5.2), Vector3.ZERO, Vector3(1.15, 0.95, 1.15))
+					for ti in range(3):
+						var ang := float(ti) * TAU / 3.0 + float(seed_val % 5) * 0.3
+						var tr := _create_seuss_evergreen(bark_mat, stripe_mat, canopy_colors[(seed_val + ti) % canopy_colors.size()], seed_val + ti * 11, false, biome)
+						(tr["node"] as Node3D).position = Vector3(wx + cos(ang) * 4.5, 0.8, wz + sin(ang) * 4.5)
+						world_root.add_child(tr["node"])
 				continue
 
 			var is_slope := slope_lookup.has(Vector2i(c, r))

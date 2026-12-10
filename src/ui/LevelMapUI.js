@@ -150,28 +150,30 @@ export class LevelMapUI {
         </div>
 
         <aside class="level-preview-card">
-          <div class="preview-header">
-            <span class="badge-level">Stage ${selected.id}</span>
-            <span class="badge-diff diff-${selected.difficulty.toLowerCase()}">${selected.difficulty}</span>
-          </div>
-          <h3>${selected.name}</h3>
-          <p class="preview-sub">${selected.subtitle}</p>
-          <p class="preview-desc">${selected.description}</p>
+          <div class="preview-scroll-body">
+            <div class="preview-header">
+              <span class="badge-level">Stage ${selected.id}</span>
+              <span class="badge-diff diff-${selected.difficulty.toLowerCase()}">${selected.difficulty}</span>
+            </div>
+            <h3>${selected.name}</h3>
+            <p class="preview-sub">${selected.subtitle}</p>
+            <p class="preview-desc">${selected.description}</p>
 
-          ${selected.specialMechanic ? `<div class="preview-mechanic">✨ ${selected.specialMechanic}</div>` : ''}
+            ${selected.specialMechanic ? `<div class="preview-mechanic">✨ ${selected.specialMechanic}</div>` : ''}
 
-          <div class="preview-species-section">
-            <div class="species-hdr">🐾 Endangered WA Wildlife (${parsedSel.babies.length}):</div>
-            <div class="preview-species-list">${speciesBadges}</div>
-          </div>
+            <div class="preview-species-section">
+              <div class="species-hdr">🐾 Endangered WA Wildlife (${parsedSel.babies.length}):</div>
+              <div class="preview-species-list">${speciesBadges}</div>
+            </div>
 
-          <div class="preview-stats">
-            <div class="pstat"><span>🗺️ Maze</span><strong>${parsedSel.rows}×${parsedSel.cols}</strong></div>
-            <div class="pstat"><span>📸 Hunters</span><strong>${parsedSel.hunters.length}</strong></div>
-            <div class="pstat"><span>🫐 Blueberries</span><strong>${blueCount}</strong></div>
-            <div class="pstat"><span>🍎 Apple Trees</span><strong>${appleCount}</strong></div>
-            <div class="pstat"><span>🚙 Jeeps</span><strong>${parsedSel.cars.length}</strong></div>
-            <div class="pstat"><span>🏆 Best</span><strong>${this.progress.bestScores[selected.id] || 0}</strong></div>
+            <div class="preview-stats">
+              <div class="pstat"><span>🗺️ Maze</span><strong>${parsedSel.rows}×${parsedSel.cols}</strong></div>
+              <div class="pstat"><span>📸 Hunters</span><strong>${parsedSel.hunters.length}</strong></div>
+              <div class="pstat"><span>🫐 Blueberries</span><strong>${blueCount}</strong></div>
+              <div class="pstat"><span>🍎 Apple Trees</span><strong>${appleCount}</strong></div>
+              <div class="pstat"><span>🚙 Jeeps</span><strong>${parsedSel.cars.length}</strong></div>
+              <div class="pstat"><span>🏆 Best</span><strong>${this.progress.bestScores[selected.id] || 0}</strong></div>
+            </div>
           </div>
 
           <button

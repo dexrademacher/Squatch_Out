@@ -2,6 +2,16 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { TILE_SIZE, MAX_LATERAL } from '../data/levels.js';
+import {
+  createStorybookSkyDome,
+  createBoundarySharedGeos,
+  buildNaturalBoundaryTile,
+  dressWaterShorelineTile,
+  buildBiomeAmbientParticles,
+} from './NaturalBoundaries.js';
+import { preloadMeshyLibrary, hasMeshyModel, instantiateMeshyModel } from './ModelLibrary.js';
+
+export { preloadMeshyLibrary };
 
 // =====================================================================
 // TOON SHADING & STORYBOOK TEXTURE GENERATORS
@@ -213,11 +223,19 @@ function createTrailTexture(trailHex, borderHex, biomeKey) {
     }
   }
 
-  // Soft mossy/snowy trim along corridor walls
+  // Soft organic feathered trim along corridor edges (no ruler-straight stripe!)
   ctx.fillStyle = borderHex;
-  ctx.globalAlpha = 0.34;
-  ctx.fillRect(0, 0, 18, 256);
-  ctx.fillRect(238, 0, 18, 256);
+  for (let i = 0; i < 42; i++) {
+    const y = (i / 42) * 256;
+    const rL = 10 + Math.sin(i * 1.9) * 6 + Math.cos(i * 3.1) * 4;
+    const rR = 10 + Math.cos(i * 2.3) * 6 + Math.sin(i * 2.9) * 4;
+    ctx.globalAlpha = 0.24 + (i % 3) * 0.06;
+    ctx.beginPath();
+    ctx.arc(4, y, Math.max(5, rL), 0, Math.PI * 2);
+    ctx.arc(252, y, Math.max(5, rR), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1.0;
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = THREE.RepeatWrapping;
@@ -974,6 +992,22 @@ export function createHunterModel(visionRange = 25, visionAngle = 0.56) {
 // =====================================================================
 export function createEscapeJeep() {
   const group = new THREE.Group();
+  const customJeep = hasMeshyModel('escape_jeep') ? instantiateMeshyModel('escape_jeep', 4.4) : null;
+  if (customJeep) {
+    group.add(customJeep.group);
+    const radarPivot = new THREE.Group();
+    radarPivot.position.set(0, 4.4, 0.5);
+    group.add(radarPivot);
+    const dangerBeacon = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.4, 2.5, 16, 12, 1, true),
+      new THREE.MeshBasicMaterial({ color: '#ff3b3b', transparent: true, opacity: 0.28, side: THREE.DoubleSide })
+    );
+    dangerBeacon.position.y = 8;
+    dangerBeacon.visible = false;
+    group.add(dangerBeacon);
+    return { group, radarPivot, dangerBeacon };
+  }
+
   const bodyTeal = toonMat('#28a7ad');
   const woodPanel = toonMat('#b8743b');
   const roofCream = toonMat('#f2e5c6');
@@ -1363,8 +1397,8 @@ function createSeussEvergreen(barkMat, canopyColors, seed, options = {}) {
       }
     }
     const tip = curve.getPoint(1);
-    const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.65, 8, 8), canopyMat);
-    tuft.position.set(tip.x + 0.4, tip.y + 2.6, tip.z);
+    const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.58, 8, 8), canopyMat);
+    tuft.position.set(tip.x + 0.12, tip.y + 1.42, tip.z);
     group.add(tuft);
   } else {
     // Classic Truffula Beargrass pom-pom accent
@@ -2113,12 +2147,17 @@ export function buildLevelWorld(scene, level, parsed) {
   const worldH = parsed.rows * TILE_SIZE;
 
   scene.background = new THREE.Color(theme.skyTop);
-  scene.fog = new THREE.Fog(theme.fogColor, theme.fogNear, theme.fogFar);
+  scene.fog = new THREE.Fog(theme.fogColor, theme.fogNear + 8, theme.fogFar + 28);
+
+  // AAA Procedural Gradient Storybook Sky Dome + Glowing Sun Halo
+  const skyDome = createStorybookSkyDome(theme);
+  skyDome.position.set(worldW / 2 - TILE_SIZE / 2, 0, worldH / 2 - TILE_SIZE / 2);
+  worldGroup.add(skyDome);
 
   // Lush ground plane
   const groundTex = createGroundTexture(theme.groundColor, theme.trailBorderColor);
   const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(worldW + 260, worldH + 260),
+    new THREE.PlaneGeometry(worldW + 280, worldH + 280),
     new THREE.MeshToonMaterial({ map: groundTex, gradientMap: getToonGradient() })
   );
   ground.rotation.x = -Math.PI / 2;
@@ -2131,20 +2170,16 @@ export function buildLevelWorld(scene, level, parsed) {
   const trailTex = createTrailTexture(theme.trailColor, theme.trailBorderColor, level.biomeKey);
   const trailMat = new THREE.MeshToonMaterial({ map: trailTex, gradientMap: getToonGradient() });
 
-  const wallHedgeMat = toonMat(theme.wallColor || theme.groundColor);
-  const wallCrownMat = toonMat(theme.wallTrim || theme.trailBorderColor);
-  const wallBoxGeo = new THREE.BoxGeometry(TILE_SIZE + 0.3, 10.6, TILE_SIZE + 0.3);
-  const wallCrownGeo = new THREE.BoxGeometry(TILE_SIZE + 1.1, 2.8, TILE_SIZE + 1.1);
-  const wallBaseGeo = new THREE.BoxGeometry(TILE_SIZE + 0.7, 1.8, TILE_SIZE + 0.7);
-  const tileGeo = new THREE.PlaneGeometry(TILE_SIZE + 0.2, TILE_SIZE + 0.2);
+  const boundaryGeos = createBoundarySharedGeos();
+  const tileGeo = new THREE.PlaneGeometry(TILE_SIZE + 0.25, TILE_SIZE + 0.25);
 
-  // Alpine Lake & Slope Materials
+  // Alpine Lake / Salish Cove & Slope Materials
   const lakeMat = new THREE.MeshToonMaterial({
-    color: '#20c4d4',
+    color: level.biomeKey === 'sanjuan' ? '#19aad4' : '#20c4d4',
     emissive: '#0c5c6e',
-    emissiveIntensity: 0.3,
+    emissiveIntensity: 0.34,
     transparent: true,
-    opacity: 0.86,
+    opacity: 0.88,
     gradientMap: getToonGradient(),
   });
   const slopeIceMat = toonMat('#bce9ff', { emissive: '#1e6e9c', emissiveIntensity: 0.22 });
@@ -2160,6 +2195,7 @@ export function buildLevelWorld(scene, level, parsed) {
   const animatedProps = [];
 
   buildLevelBackdrop(worldGroup, level, parsed, animatedProps);
+  buildBiomeAmbientParticles(worldGroup, level, parsed, animatedProps);
 
   const tileCenter = (r, c) => new THREE.Vector3(c * TILE_SIZE, 0, r * TILE_SIZE);
   const slopeDirLookup = {};
@@ -2173,7 +2209,7 @@ export function buildLevelWorld(scene, level, parsed) {
       const pos = tileCenter(r, c);
       const seed = r * 31 + c * 17 + level.id * 7;
 
-      // TRANSPARENT-LOS ALPINE LAKE ('~') IN THE ENCHANTMENTS
+      // TRANSPARENT-LOS ALPINE LAKE / SALISH SEA COVE ('~')
       if (ch === '~') {
         const bed = new THREE.Mesh(tileGeo, toonMat('#12576b'));
         bed.rotation.x = -Math.PI / 2;
@@ -2185,8 +2221,12 @@ export function buildLevelWorld(scene, level, parsed) {
         water.position.set(pos.x, 0.34, pos.z);
         worldGroup.add(water);
 
-        // Whimsical shoreline lily pad & rock
-        const lily = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 0.14, 12), toonMat('#3ed96d'));
+        // Organic shoreline rocks softening water-to-trail edge
+        dressWaterShorelineTile(worldGroup, r, c, pos, seed, parsed, level, boundaryGeos, toonMat);
+
+        // Whimsical lily pad / kelp tuft & shimmering water ripple
+        const padMat = toonMat(level.biomeKey === 'sanjuan' ? '#5e8c32' : '#3ed96d');
+        const lily = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 0.14, 12), padMat);
         lily.position.set(pos.x + Math.sin(seed) * 5.2, 0.44, pos.z + Math.cos(seed) * 5.2);
         worldGroup.add(lily);
 
@@ -2201,85 +2241,25 @@ export function buildLevelWorld(scene, level, parsed) {
         continue;
       }
 
-      // OPAQUE WALL ('#') — Dr. Seuss Evergreens OR Seattle City Blocks!
+      // NATURAL ORGANIC BIOME BOUNDARY ('#') — ZERO RIGID BOX WALLS!
       if (ch === '#') {
-        let nearTrail = false;
-        for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
-          const nr = r + dr;
-          const nc = c + dc;
-          if (nr >= 0 && nr < parsed.rows && nc >= 0 && nc < parsed.cols && parsed.grid[nr][nc] !== '#') {
-            nearTrail = true;
-            break;
-          }
-        }
-
-        if (level.biomeKey === 'seattle') {
-          const wallColors = ['#266173', '#367588', '#5b4f82', '#357056'];
-          const bMat = toonMat(wallColors[seed % wallColors.length]);
-          const bHeight = 12.2 + (seed % 4) * 3.8;
-          const bldg = new THREE.Mesh(new THREE.BoxGeometry(TILE_SIZE + 0.3, bHeight, TILE_SIZE + 0.3), bMat);
-          bldg.position.set(pos.x, bHeight * 0.5, pos.z);
-          bldg.castShadow = true;
-          bldg.receiveShadow = true;
-          worldGroup.add(bldg);
-
-          const roof = new THREE.Mesh(wallCrownGeo, wallCrownMat);
-          roof.position.set(pos.x, bHeight + 1.0, pos.z);
-          worldGroup.add(roof);
-
-          if (nearTrail) {
-            const winBand = new THREE.Mesh(
-              new THREE.BoxGeometry(TILE_SIZE + 0.48, bHeight * 0.48, TILE_SIZE + 0.48),
-              new THREE.MeshBasicMaterial({ color: '#fff3a8' })
-            );
-            winBand.position.set(pos.x, bHeight * 0.56, pos.z);
-            worldGroup.add(winBand);
-
-            if (seed % 2 === 0) {
-              const streetTree = createSeussEvergreen(barkMat, theme.canopyColors, seed, { biomeKey: 'seattle' });
-              streetTree.scale.setScalar(0.72);
-              streetTree.position.set(pos.x + Math.sin(seed) * 4.5, bHeight + 1.2, pos.z + Math.cos(seed) * 4.5);
-              worldGroup.add(streetTree);
-            }
-          }
-        } else {
-          const wallBlock = new THREE.Mesh(wallBoxGeo, wallHedgeMat);
-          wallBlock.position.set(pos.x, 5.3, pos.z);
-          wallBlock.castShadow = true;
-          wallBlock.receiveShadow = true;
-          worldGroup.add(wallBlock);
-
-          const wallCrown = new THREE.Mesh(wallCrownGeo, wallCrownMat);
-          wallCrown.position.set(pos.x, 11.2, pos.z);
-          wallCrown.castShadow = true;
-          worldGroup.add(wallCrown);
-
-          if (nearTrail) {
-            const wallBase = new THREE.Mesh(wallBaseGeo, barkMat);
-            wallBase.position.set(pos.x, 0.9, pos.z);
-            worldGroup.add(wallBase);
-
-            const tree = createSeussEvergreen(barkMat, theme.canopyColors, seed, {
-              isHidingTree: false,
-              biomeKey: level.biomeKey,
-            });
-            tree.position.set(pos.x + Math.sin(seed) * 2.4, 7.2, pos.z + Math.cos(seed) * 2.4);
-            tree.rotation.y = seed * 0.7;
-            worldGroup.add(tree);
-
-            if (seed % 2 === 0) {
-              const fern = createSwordFern(1.35);
-              fern.position.set(pos.x - Math.cos(seed) * 6.5, 12.1, pos.z - Math.sin(seed) * 6.5);
-              worldGroup.add(fern);
-            }
-            if (seed % 3 === 0) {
-              const mushColor = theme.canopyColors[(seed + 1) % theme.canopyColors.length];
-              const mush = createMushroom(mushColor, 1.15 + (seed % 3) * 0.22);
-              mush.position.set(pos.x + Math.cos(seed * 2) * 5.2, 11.8, pos.z + Math.sin(seed * 2) * 5.2);
-              worldGroup.add(mush);
-            }
-          }
-        }
+        buildNaturalBoundaryTile({
+          worldGroup,
+          r,
+          c,
+          pos,
+          seed,
+          parsed,
+          level,
+          theme,
+          barkMat,
+          geos: boundaryGeos,
+          toonMat,
+          createSeussEvergreen,
+          createSwordFern,
+          createMushroom,
+          animatedProps,
+        });
         continue;
       }
 

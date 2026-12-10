@@ -4,9 +4,10 @@ import { AudioManager } from './game/AudioManager.js';
 import { MinimapRenderer } from './game/MinimapRenderer.js';
 import { GameEngine } from './game/GameEngine.js';
 import { LevelMapUI } from './ui/LevelMapUI.js';
-import { preloadHenryGLB } from './game/WorldBuilder.js';
+import { preloadHenryGLB, preloadMeshyLibrary } from './game/WorldBuilder.js';
 
 preloadHenryGLB();
+preloadMeshyLibrary();
 
 const screens = {
   title: document.getElementById('screen-title'),
@@ -262,6 +263,9 @@ const engine = new GameEngine(gameCanvas, minimapRenderer, audio, {
 
 function startLevel(level) {
   currentLevel = level;
+  if (document.activeElement && typeof document.activeElement.blur === 'function') {
+    document.activeElement.blur();
+  }
   closeAllModals();
   showScreen('game');
   engine.handleResize();
@@ -269,6 +273,15 @@ function startLevel(level) {
   engine.loadLevel(level);
   showToast(`🌲 ${level.name}: ${level.specialMechanic || 'Hold [W] to run, [A/D] to glide!'}`, 'info');
 }
+
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Escape' && !engine.running) {
+    if (modals.gallery.classList.contains('active') || modals.howto.classList.contains('active')) {
+      e.preventDefault();
+      closeAllModals();
+    }
+  }
+});
 
 const levelMap = new LevelMapUI(screens.map, startLevel, audio);
 

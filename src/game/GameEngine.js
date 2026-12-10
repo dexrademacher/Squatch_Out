@@ -106,23 +106,33 @@ export class GameEngine {
 
     const midX = (this.parsed.cols * TILE_SIZE) / 2;
     const midZ = (this.parsed.rows * TILE_SIZE) / 2;
+    this.cameraShake = 0;
 
-    const hemi = new THREE.HemisphereLight(level.theme.sunColor, level.theme.ambientColor, 1.05);
+    const hemi = new THREE.HemisphereLight(level.theme.sunColor, level.theme.ambientColor, 1.08);
     this.scene.add(hemi);
 
-    const sun = new THREE.DirectionalLight(level.theme.sunColor, 1.35);
-    sun.position.set(midX + 65, 130, midZ + 55);
+    const sun = new THREE.DirectionalLight(level.theme.sunColor, 1.42);
+    sun.position.set(midX + 60, 120, midZ + 48);
     sun.target.position.set(midX, 0, midZ);
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.bias = -0.0005;
+    sun.shadow.normalBias = 0.04;
     sun.shadow.camera.near = 10;
-    sun.shadow.camera.far = 400;
-    const d = 195;
+    sun.shadow.camera.far = 320;
+    const d = 88;
     sun.shadow.camera.left = -d;
     sun.shadow.camera.right = d;
     sun.shadow.camera.top = d;
     sun.shadow.camera.bottom = -d;
     this.scene.add(sun, sun.target);
+    this.sunLight = sun;
+
+    // Warm/cool Rim Backlight for AAA silhouette separation on Henry & trees!
+    const rimHex = level.snowfall ? '#a8e4ff' : '#ffd8a8';
+    const rim = new THREE.DirectionalLight(rimHex, 0.55);
+    rim.position.set(midX - 75, 68, midZ - 85);
+    this.scene.add(rim);
 
     const built = buildLevelWorld(this.scene, level, this.parsed);
     this.hidingTreeSpots = built.hidingTreeSpots;
@@ -357,7 +367,7 @@ export class GameEngine {
     if (!this.running) return;
     const code = e.code;
 
-    if (code === 'Escape' || code === 'KeyP') {
+    if ((code === 'Escape' || code === 'KeyP') && !e.repeat) {
       e.preventDefault();
       if (this.cb.onTogglePause) this.cb.onTogglePause();
       return;
@@ -1293,6 +1303,7 @@ export class GameEngine {
           this.stats.camerasStolen += 1;
           this.stats.score += 500;
           p.stamina = Math.min(p.maxStamina, p.stamina + 35);
+          this.cameraShake = Math.max(this.cameraShake, 0.32);
           this.audio.playCameraSteal();
           this.spawnBurst(hu.x, 2.2, hu.z, '#ffe14d', 26);
           this.cb.onCameraStolen && this.cb.onCameraStolen();
@@ -1353,6 +1364,7 @@ export class GameEngine {
           hu.targetCar = targetCar;
 
           this.stats.photosTaken += 1;
+          this.cameraShake = Math.max(this.cameraShake, 0.35);
           this.audio.playCameraSnap();
           this.spawnBurst(hu.x, 2.5, hu.z, '#ffffff', 20);
           this.cb.onPhotoSnapped && this.cb.onPhotoSnapped();
@@ -1527,6 +1539,27 @@ export class GameEngine {
       } else if (prop.type === 'ripple') {
         const s = 0.8 + ((t * 0.7 + prop.phase) % 1.0) * 0.7;
         prop.mesh.scale.setScalar(s);
+      } else if (prop.type === 'surf') {
+        const wave = Math.sin(t * 2.1 + prop.phase);
+        if (prop.axis === 'x') prop.mesh.position.x = prop.baseX + wave * 1.45;
+        else prop.mesh.position.z = prop.baseZ + wave * 1.45;
+        if (prop.mesh.material) prop.mesh.material.opacity = 0.42 + (wave * 0.5 + 0.5) * 0.36;
+      } else if (prop.type === 'ambientMotes') {
+        for (const m of prop.motes) {
+          if (m.fall) {
+            m.mesh.position.y -= m.speed * dt;
+            m.mesh.position.x += Math.sin(t * 1.5 + m.phase) * prop.drift * dt;
+            m.mesh.rotation.z += dt * 1.8;
+            if (m.mesh.position.y < 0.3) {
+              m.mesh.position.y = 15 + Math.random() * 5;
+              m.mesh.position.x = Math.random() * prop.maxW;
+            }
+          } else {
+            m.mesh.position.y += Math.sin(t * m.speed + m.phase) * 0.75 * dt;
+            m.mesh.position.x += Math.cos(t * 0.7 + m.phase) * prop.drift * 0.35 * dt;
+            m.mesh.position.z += Math.sin(t * 0.65 + m.phase * 1.3) * prop.drift * 0.35 * dt;
+          }
+        }
       } else if (prop.type === 'snow') {
         for (const fl of prop.flakes) {
           fl.mesh.position.y -= fl.speed * dt;
@@ -1589,6 +1622,12 @@ export class GameEngine {
       p.windedTimer <= 0 &&
       p.stamina > 1;
 
+    // Follow-shadow sun tracks Henry so shadows remain crisp right around the player!
+    if (this.sunLight) {
+      this.sunLight.position.set(p.x + 56, 118, p.z + 44);
+      this.sunLight.target.position.set(p.x, 0, p.z);
+    }
+
     this.cameraYaw = lerpAngle(this.cameraYaw, DIRS[p.dir].yaw, 8.0 * dt);
     const fx = Math.sin(this.cameraYaw);
     const fz = Math.cos(this.cameraYaw);
@@ -1597,7 +1636,16 @@ export class GameEngine {
     const camDist = p.forageAction?.type === 'apple' ? 14.2 : p.isHiding ? 9.8 : isSprinting || p.isDownhillSliding ? 13.2 : 11.4;
     const camHeight = (p.isHiding ? 5.6 : 6.6) + p.y * 0.48 + strideBob;
 
-    const desiredPos = new THREE.Vector3(p.x - fx * camDist, camHeight, p.z - fz * camDist);
+    let shakeX = 0;
+    let shakeY = 0;
+    if (p.stumbleTimer > 0.25) this.cameraShake = Math.max(this.cameraShake, 0.22);
+    if (this.cameraShake > 0.005) {
+      shakeX = (Math.random() - 0.5) * this.cameraShake * 1.4;
+      shakeY = (Math.random() - 0.5) * this.cameraShake * 1.1;
+      this.cameraShake = Math.max(0, this.cameraShake - dt * 1.5);
+    }
+
+    const desiredPos = new THREE.Vector3(p.x - fx * camDist + shakeX, camHeight + shakeY, p.z - fz * camDist);
     this.camera.position.lerp(desiredPos, 10 * dt);
 
     const lookTarget = new THREE.Vector3(p.x + fx * 10.5, 2.5 + p.y * 0.45, p.z + fz * 10.5);
